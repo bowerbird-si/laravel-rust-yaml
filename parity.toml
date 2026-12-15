@@ -28,7 +28,7 @@ count = 235
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-15
 
 # ---------------------------------------------------------------------------
@@ -38,32 +38,54 @@ verified = 2026-12-15
 [[ability]]
 id = "yaml.parse"
 upstream = "Yaml::parse($input, $flags = 0, $maxNestingLevel = 128, $maxAliasesForCollections = 128)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_scalars",
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_block",
+  "conformance/cases/parse_block.json#block-simple-mapping",
+]
 
 [[ability]]
 id = "yaml.parse_file"
 upstream = "Yaml::parseFile($filename, $flags = 0, $maxNestingLevel = 128, $maxAliasesForCollections = 128)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::parse_file_reads_valid_yaml_and_reports_missing_file",
+]
 
 [[ability]]
 id = "yaml.dump"
 upstream = "Yaml::dump($input, $inline = 2, $indent = 4, $flags = 0)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_dump_scalars_collections",
+  "conformance/cases/dump_scalars_collections.json#dump-bools-and-ints",
+]
 
 [[ability]]
 id = "parser.limits"
 upstream = "Parser::__construct($maxNestingLevel = 128, $maxAliasesForCollections = 128) and alias node expansion bounds"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_anchors_aliases",
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::security_bounds_reject_oversized_input_and_node_bombs",
+  "conformance/cases/parse_anchors_aliases.json#limit-billion-laughs-rejected",
+]
 
 [[ability]]
 id = "dumper.indentation"
 upstream = "Dumper::__construct($indentation = 4) and Dumper::dump($input, $inline = 0, $indent = 0, $flags = 0)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_dump_scalars_collections",
+  "conformance/cases/dump_scalars_collections.json#dump-invalid-indent-zero-error",
+  "conformance/cases/dump_scalars_collections.json#dump-invalid-indent-negative-error",
+]
 
 # ---------------------------------------------------------------------------
 # Parsing syntax, tags, anchors, dates, and errors
@@ -72,86 +94,157 @@ core = true
 [[ability]]
 id = "parse.scalars"
 upstream = "Parser/Inline/Unescaper scalar parsing (plain, single/double quotes, escapes, multiline, null, bool, int, octal, hex, float, .inf, .nan)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_scalars",
+  "conformance/cases/parse_scalars.json#scalar-double-quoted-escapes-basic",
+  "conformance/cases/parse_scalars.json#scalar-double-quoted-escapes-hex-u-U",
+]
 
 [[ability]]
 id = "parse.block_collections"
 upstream = "Parser block mappings, block sequences, unindented sequences under mapping keys, compact nested mappings"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_block",
+  "conformance/cases/parse_block.json#block-mapping-of-sequences-unindented",
+  "conformance/cases/parse_block.json#block-sequence-of-mappings",
+]
 
 [[ability]]
 id = "parse.inline_collections"
 upstream = "Inline flow sequences [...], flow mappings {...}, multiline flow collections, embedded mappings in sequences"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_inline",
+  "conformance/cases/parse_inline.json#inline-embedded-mapping-in-sequence",
+  "conformance/cases/parse_inline.json#inline-mapping-multiline",
+]
 
 [[ability]]
 id = "parse.block_scalars"
 upstream = "Parser literal (|) and folded (>) block scalars with chomping (-/+/clip), indentation indicators, and root block scalars"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_block_scalars",
+  "conformance/cases/parse_block_scalars.json#block-scalar-literal-indent-indicator",
+  "conformance/cases/parse_block_scalars.json#block-scalar-folded-more-indented",
+]
 
 [[ability]]
 id = "parse.document_structure"
 upstream = "Parser UTF-8 BOM stripping, CRLF/CR normalization, %YAML header, --- and ... markers, comments, single-document and no-tab enforcement"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_block",
+  "conformance/cases/parse_block.json#block-yaml-header-and-markers",
+  "conformance/cases/parse_block.json#block-multiple-documents-error",
+]
 
 [[ability]]
 id = "parse.anchors_and_aliases"
 upstream = "Parser/Inline anchors (&ref), aliases (*ref), merge keys (<<), circular/missing reference errors, and Yaml::PARSE_EXCEPTION_ON_ALIAS"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_anchors_aliases",
+  "conformance/cases/parse_anchors_aliases.json#anchor-merge-list",
+  "conformance/cases/parse_anchors_aliases.json#anchor-alias-disabled-error",
+]
 
 [[ability]]
 id = "parse.dates"
 upstream = "Inline ISO-8601 date/timestamp parsing (UTC Unix timestamp by default, DateTime with Yaml::PARSE_DATETIME, invalid date errors)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_dates_tags",
+  "conformance/cases/parse_dates_tags.json#date-datetime-flag-with-offset",
+  "conformance/cases/parse_dates_tags.json#date-invalid-month-day-error",
+]
 
 [[ability]]
 id = "parse.builtin_tags"
 upstream = "Inline/Parser built-in tags (!!str, !!null, !!bool, !!int, !!float, !!binary, non-specific !, tagged block scalars)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_dates_tags",
+  "conformance/cases/parse_dates_tags.json#tag-builtin-binary-block-scalar",
+  "conformance/cases/parse_dates_tags.json#tag-builtin-int",
+]
 
 [[ability]]
 id = "parse.custom_tags"
 upstream = "Yaml::PARSE_CUSTOM_TAGS and TaggedValue for scalars, block scalars, and collections"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_dates_tags",
+  "conformance/cases/parse_dates_tags.json#tag-custom-with-anchor-both-orders",
+  "conformance/cases/parse_dates_tags.json#tag-custom-disabled-error",
+]
 
 [[ability]]
 id = "parse.object_for_map"
 upstream = "Yaml::PARSE_OBJECT_FOR_MAP distinguishing mappings from sequences and rejecting NUL-prefixed keys"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_dates_tags",
+  "conformance/cases/parse_dates_tags.json#flag-object-for-map",
+  "conformance/cases/parse_dates_tags.json#flag-object-for-map-nul-key-error",
+]
 
 [[ability]]
 id = "parse.errors"
 upstream = "ParseException with line, snippet, and filename for duplicate keys, indentation, syntax, and UTF-8 errors"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_block",
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_inline",
+  "conformance/cases/parse_block.json#block-duplicate-key-error",
+]
 
 [[ability]]
 id = "parse.exception_on_invalid_type"
 upstream = "Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE raising ParseException on disabled !php/object, !php/const, and !php/enum tags"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_dates_tags",
+  "conformance/cases/parse_dates_tags.json#flag-php-object-disabled-throws",
+  "conformance/cases/parse_dates_tags.json#flag-php-const-disabled-throws",
+]
 
 [[ability]]
 id = "parse.php_object"
 upstream = "Yaml::PARSE_OBJECT unserializing !php/object payloads"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Never instantiates arbitrary PHP objects; when ParseFlags::OBJECT is enabled, !php/object returns a safe inert TaggedValue(\"php/object\", String) holding the raw payload instead of calling unserialize()."
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_dates_tags",
+  "conformance/cases/parse_dates_tags.json#flag-php-object-enabled-php-oracle",
+]
 
 [[ability]]
 id = "parse.php_constant"
 upstream = "Yaml::PARSE_CONSTANT resolving !php/const and !php/enum tags"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Rust has no PHP runtime global constant table or PHP enum reflection; when ParseFlags::CONSTANT is enabled, !php/const and !php/enum resolve only against an explicit caller-supplied ConstantResolver allowlist."
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_parse_dates_tags",
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::php_constant_and_enum_resolver_uses_explicit_allowlist",
+  "conformance/cases/parse_dates_tags.json#flag-php-const-enabled",
+]
 
 # ---------------------------------------------------------------------------
 # Dumping and escaping
@@ -160,38 +253,67 @@ core = false
 [[ability]]
 id = "dump.scalars_and_escaping"
 upstream = "Inline::dump and Escaper quoting, double/single escape rules, binary !!binary base64, DateTime ISO-8601, and TaggedValue"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_dump_scalars_collections",
+  "conformance/cases/dump_scalars_collections.json#dump-strings-quoting",
+  "conformance/cases/dump_scalars_collections.json#dump-datetime-formats",
+]
 
 [[ability]]
 id = "dump.block_and_inline"
 upstream = "Dumper inline depth threshold switching between block and flow styles and Inline::isHash detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_dump_scalars_collections",
+  "conformance/cases/dump_scalars_collections.json#dump-inline-levels-0",
+  "conformance/cases/dump_scalars_collections.json#dump-inline-levels-2",
+]
 
 [[ability]]
 id = "dump.flags_null"
 upstream = "Yaml::DUMP_NULL_AS_TILDE, Yaml::DUMP_NULL_AS_EMPTY, and invalid flag combination rejection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_dump_scalars_collections",
+  "conformance/cases/dump_scalars_collections.json#dump-null-empty-nested",
+  "conformance/cases/dump_scalars_collections.json#dump-null-both-flags-error",
+]
 
 [[ability]]
 id = "dump.flags_collections"
 upstream = "Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE, Yaml::DUMP_OBJECT_AS_MAP, Yaml::DUMP_NUMERIC_KEY_AS_STRING, Yaml::DUMP_COMPACT_NESTED_MAPPING"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_dump_scalars_collections",
+  "conformance/cases/dump_scalars_collections.json#dump-compact-nested-mapping",
+  "conformance/cases/dump_scalars_collections.json#dump-numeric-key-as-string",
+]
 
 [[ability]]
 id = "dump.flags_strings"
 upstream = "Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK and Yaml::DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_dump_scalars_collections",
+  "conformance/cases/dump_scalars_collections.json#dump-multiline-literal-block-leading-space",
+  "conformance/cases/dump_scalars_collections.json#dump-force-double-quotes",
+]
 
 [[ability]]
 id = "dump.php_object_and_invalid_type"
 upstream = "Yaml::DUMP_OBJECT and Yaml::DUMP_EXCEPTION_ON_INVALID_TYPE"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Rust has no PHP serialize() or PHP resource handles; YamlValue::Opaque models external payloads (tagged with !php/object under DUMP_OBJECT, null by default, or DumpError::UnsupportedType under DUMP_EXCEPTION_ON_INVALID_TYPE)."
+tests = [
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::dump_opaque_and_invalid_type_flags_behave_consistently",
+]
 
 # ---------------------------------------------------------------------------
 # Linting and JSON Schema resolution/validation
@@ -200,23 +322,37 @@ core = false
 [[ability]]
 id = "lint.syntax"
 upstream = "LintCommand (lint:yaml) syntax validation for stdin, files, directories (*.yml, *.yaml), --exclude, and --parse-tags"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::linter_checks_directories_excludes_tags_schemas_and_formats",
+]
 
 [[ability]]
 id = "lint.formats"
 upstream = "LintCommand output formats (txt, json, github, gitlab) and exit codes"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::linter_checks_directories_excludes_tags_schemas_and_formats",
+]
 
 [[ability]]
 id = "schema.header_resolver"
 upstream = "Schema\\FileHeaderSchemaResolver and FileUri resolving # yaml-language-server: $schema and # $schema headers"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-yaml-core/tests/conformance.rs::conformance_schema_header_resolver",
+  "conformance/cases/schema_header.json#schema-header-yls-relative",
+  "conformance/cases/schema_header.json#schema-header-relative-with-fragment",
+]
 
 [[ability]]
 id = "schema.validator"
 upstream = "Schema\\SchemaValidator local JSON Schema validation and YAML line-number resolution for --check-schema and --schema"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::schema_validator_validates_local_schemas_refs_and_blocks_remote",
+]

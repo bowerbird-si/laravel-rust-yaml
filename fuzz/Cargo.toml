@@ -1,0 +1,33 @@
+[package]
+name = "laravel-rust-yaml-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-yaml-core = { path = "../crates/laravel-rust-yaml-core" }
+
+[[bin]]
+name = "parse_yaml"
+path = "fuzz_targets/parse_yaml.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "roundtrip_yaml"
+path = "fuzz_targets/roundtrip_yaml.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "resolve_schema_header"
+path = "fuzz_targets/resolve_schema_header.rs"
+test = false
+doc = false
+bench = false

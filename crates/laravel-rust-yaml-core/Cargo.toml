@@ -1,0 +1,28 @@
+[package]
+name = "laravel-rust-yaml-core"
+description = "Rust port of symfony/yaml: framework-free YAML parser, dumper, linter, and schema resolver with bounded alias expansion. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-yaml-core"
+readme = "README.md"
+keywords = ["laravel", "yaml", "symfony", "parser", "dumper"]
+categories = ["encoding", "parser-implementations"]
+include = ["src/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+base64.workspace = true
+indexmap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

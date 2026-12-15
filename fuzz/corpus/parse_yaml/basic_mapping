@@ -1,0 +1,4 @@
+name: example
+ports:
+  - 80
+  - 443
