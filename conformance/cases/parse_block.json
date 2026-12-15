@@ -1,0 +1,33 @@
+{
+  "group": "parse_block",
+  "cases": [
+    {"id": "block-simple-mapping", "op": "parse", "input": "name: example\nport: 8080\nenabled: true\n"},
+    {"id": "block-nested-mapping", "op": "parse", "input": "server:\n    host: app.example.test\n    port: 443\n    tls:\n        enabled: true\n"},
+    {"id": "block-simple-sequence", "op": "parse", "input": "- alpha\n- beta\n- gamma\n"},
+    {"id": "block-nested-sequence", "op": "parse", "input": "- - a\n  - b\n- - c\n  - d\n"},
+    {"id": "block-sequence-of-mappings", "op": "parse", "input": "- name: first\n  count: 1\n- name: second\n  count: 2\n"},
+    {"id": "block-mapping-of-sequences-indented", "op": "parse", "input": "items:\n  - one\n  - two\nother: value\n"},
+    {"id": "block-mapping-of-sequences-unindented", "op": "parse", "input": "items:\n- one\n- two\nother: value\n"},
+    {"id": "block-null-mapping-value", "op": "parse", "input": "empty_key:\nnext_key: ok\n"},
+    {"id": "block-empty-sequence-item", "op": "parse", "input": "-\n- two\n-\n"},
+    {"id": "block-quoted-keys", "op": "parse", "input": "'yes': 1\n\"a: b\": 2\n\"\": empty\n"},
+    {"id": "block-integer-keys", "op": "parse", "input": "0: zero\n2: two\n10: ten\n"},
+    {"id": "block-bom-stripped", "op": "parse", "input": "\uFEFFkey: value\n"},
+    {"id": "block-crlf-normalized", "op": "parse", "input": "a: 1\r\nb: 2\r\n"},
+    {"id": "block-cr-normalized", "op": "parse", "input": "a: 1\rb: 2\r"},
+    {"id": "block-yaml-header-and-markers", "op": "parse", "input": "%YAML 1.2\n---\nkey: value\n...\n# trailing comment\n"},
+    {"id": "block-root-anchor-ignored", "op": "parse", "input": "--- &root\nkey: value\n"},
+    {"id": "block-doc-start-inline-scalar", "op": "parse", "input": "--- hello\n"},
+    {"id": "block-doc-start-collection-error", "op": "parse", "input": "--- key: value\n"},
+    {"id": "block-multiple-documents-error", "op": "parse", "input": "---\na: 1\n---\nb: 2\n"},
+    {"id": "block-tab-indentation-error", "op": "parse", "input": "a:\n\tb: 1\n"},
+    {"id": "block-complex-mapping-error", "op": "parse", "input": "? key\n: value\n"},
+    {"id": "block-mixed-mapping-then-sequence-error", "op": "parse", "input": "a: 1\n- b\n"},
+    {"id": "block-mixed-sequence-then-mapping-error", "op": "parse", "input": "- a\nb: 1\n"},
+    {"id": "block-duplicate-key-error", "op": "parse", "input": "a: 1\na: 2\n"},
+    {"id": "block-duplicate-null-key-error", "op": "parse", "input": "a:\na: 2\n"},
+    {"id": "block-unquoted-colon-in-value-error", "op": "parse", "input": "a: foo: bar\n"},
+    {"id": "block-indentation-error", "op": "parse", "input": "a:\n    b: 1\n  c: 2\n"},
+    {"id": "block-non-string-key-error", "op": "parse", "input": "true: value\n"}
+  ]
+}

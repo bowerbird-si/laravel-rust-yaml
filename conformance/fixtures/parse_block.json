@@ -1,0 +1,670 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "symfony/polyfill-ctype": "v1.37.0",
+            "symfony/yaml": "v8.2.1"
+        }
+    },
+    "group": "parse_block",
+    "cases": [
+        {
+            "id": "block-simple-mapping",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "name",
+                            "v": {
+                                "t": "str",
+                                "v": "example"
+                            }
+                        },
+                        {
+                            "k": "port",
+                            "v": {
+                                "t": "int",
+                                "v": 8080
+                            }
+                        },
+                        {
+                            "k": "enabled",
+                            "v": {
+                                "t": "bool",
+                                "v": true
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-nested-mapping",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "server",
+                            "v": {
+                                "t": "map",
+                                "object": false,
+                                "v": [
+                                    {
+                                        "k": "host",
+                                        "v": {
+                                            "t": "str",
+                                            "v": "app.example.test"
+                                        }
+                                    },
+                                    {
+                                        "k": "port",
+                                        "v": {
+                                            "t": "int",
+                                            "v": 443
+                                        }
+                                    },
+                                    {
+                                        "k": "tls",
+                                        "v": {
+                                            "t": "map",
+                                            "object": false,
+                                            "v": [
+                                                {
+                                                    "k": "enabled",
+                                                    "v": {
+                                                        "t": "bool",
+                                                        "v": true
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-simple-sequence",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "str",
+                            "v": "alpha"
+                        },
+                        {
+                            "t": "str",
+                            "v": "beta"
+                        },
+                        {
+                            "t": "str",
+                            "v": "gamma"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-nested-sequence",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "seq",
+                            "v": [
+                                {
+                                    "t": "str",
+                                    "v": "a"
+                                },
+                                {
+                                    "t": "str",
+                                    "v": "b"
+                                }
+                            ]
+                        },
+                        {
+                            "t": "seq",
+                            "v": [
+                                {
+                                    "t": "str",
+                                    "v": "c"
+                                },
+                                {
+                                    "t": "str",
+                                    "v": "d"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-sequence-of-mappings",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "map",
+                            "object": false,
+                            "v": [
+                                {
+                                    "k": "name",
+                                    "v": {
+                                        "t": "str",
+                                        "v": "first"
+                                    }
+                                },
+                                {
+                                    "k": "count",
+                                    "v": {
+                                        "t": "int",
+                                        "v": 1
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "t": "map",
+                            "object": false,
+                            "v": [
+                                {
+                                    "k": "name",
+                                    "v": {
+                                        "t": "str",
+                                        "v": "second"
+                                    }
+                                },
+                                {
+                                    "k": "count",
+                                    "v": {
+                                        "t": "int",
+                                        "v": 2
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-mapping-of-sequences-indented",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "items",
+                            "v": {
+                                "t": "seq",
+                                "v": [
+                                    {
+                                        "t": "str",
+                                        "v": "one"
+                                    },
+                                    {
+                                        "t": "str",
+                                        "v": "two"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "k": "other",
+                            "v": {
+                                "t": "str",
+                                "v": "value"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-mapping-of-sequences-unindented",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "items",
+                            "v": {
+                                "t": "seq",
+                                "v": [
+                                    {
+                                        "t": "str",
+                                        "v": "one"
+                                    },
+                                    {
+                                        "t": "str",
+                                        "v": "two"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "k": "other",
+                            "v": {
+                                "t": "str",
+                                "v": "value"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-null-mapping-value",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "empty_key",
+                            "v": {
+                                "t": "null"
+                            }
+                        },
+                        {
+                            "k": "next_key",
+                            "v": {
+                                "t": "str",
+                                "v": "ok"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-empty-sequence-item",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "str",
+                            "v": "two"
+                        },
+                        {
+                            "t": "null"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-quoted-keys",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "yes",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        },
+                        {
+                            "k": "a: b",
+                            "v": {
+                                "t": "int",
+                                "v": 2
+                            }
+                        },
+                        {
+                            "k": "",
+                            "v": {
+                                "t": "str",
+                                "v": "empty"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-integer-keys",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": 0,
+                            "v": {
+                                "t": "str",
+                                "v": "zero"
+                            }
+                        },
+                        {
+                            "k": 2,
+                            "v": {
+                                "t": "str",
+                                "v": "two"
+                            }
+                        },
+                        {
+                            "k": 10,
+                            "v": {
+                                "t": "str",
+                                "v": "ten"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-bom-stripped",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "key",
+                            "v": {
+                                "t": "str",
+                                "v": "value"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-crlf-normalized",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        },
+                        {
+                            "k": "b",
+                            "v": {
+                                "t": "int",
+                                "v": 2
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-cr-normalized",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        },
+                        {
+                            "k": "b",
+                            "v": {
+                                "t": "int",
+                                "v": 2
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-yaml-header-and-markers",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "key",
+                            "v": {
+                                "t": "str",
+                                "v": "value"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-root-anchor-ignored",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "key",
+                            "v": {
+                                "t": "str",
+                                "v": "value"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-doc-start-inline-scalar",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": "hello"
+                }
+            }
+        },
+        {
+            "id": "block-doc-start-collection-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "A block collection cannot start on the line of the document start marker (---) at line 1 (near \"key: value\").",
+                    "line": 1,
+                    "snippet": "key: value"
+                }
+            }
+        },
+        {
+            "id": "block-multiple-documents-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Multiple documents are not supported at line 3 (near \"---\").",
+                    "line": 3,
+                    "snippet": "---"
+                }
+            }
+        },
+        {
+            "id": "block-tab-indentation-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "A YAML file cannot contain tabs as indentation at line 2 (near \"\tb: 1\").",
+                    "line": 2,
+                    "snippet": "\tb: 1"
+                }
+            }
+        },
+        {
+            "id": "block-complex-mapping-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Complex mappings are not supported at line 1 (near \"? key\").",
+                    "line": 1,
+                    "snippet": "? key"
+                }
+            }
+        },
+        {
+            "id": "block-mixed-mapping-then-sequence-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "You cannot define a sequence item when in a mapping at line 2 (near \"- b\").",
+                    "line": 2,
+                    "snippet": "- b"
+                }
+            }
+        },
+        {
+            "id": "block-mixed-sequence-then-mapping-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "You cannot define a mapping item when in a sequence at line 2 (near \"b: 1\").",
+                    "line": 2,
+                    "snippet": "b: 1"
+                }
+            }
+        },
+        {
+            "id": "block-duplicate-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Duplicate key \"a\" detected at line 2 (near \"a: 2\").",
+                    "line": 2,
+                    "snippet": "a: 2"
+                }
+            }
+        },
+        {
+            "id": "block-duplicate-null-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Duplicate key \"a\" detected at line 2 (near \"a: 2\").",
+                    "line": 2,
+                    "snippet": "a: 2"
+                }
+            }
+        },
+        {
+            "id": "block-unquoted-colon-in-value-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "A colon cannot be used in an unquoted mapping value at line 1 (near \"a: foo: bar\").",
+                    "line": 1,
+                    "snippet": "a: foo: bar"
+                }
+            }
+        },
+        {
+            "id": "block-indentation-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Indentation problem at line 3 (near \"  c: 2\").",
+                    "line": 3,
+                    "snippet": "  c: 2"
+                }
+            }
+        },
+        {
+            "id": "block-non-string-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Non-string keys are not supported. Quote your evaluable mapping keys instead at line 1 (near \"true: value\").",
+                    "line": 1,
+                    "snippet": "true: value"
+                }
+            }
+        }
+    ]
+}

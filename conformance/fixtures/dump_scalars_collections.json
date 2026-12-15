@@ -1,0 +1,247 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "symfony/polyfill-ctype": "v1.37.0",
+            "symfony/yaml": "v8.2.1"
+        }
+    },
+    "group": "dump_scalars_collections",
+    "cases": [
+        {
+            "id": "dump-null-default",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "null"
+            }
+        },
+        {
+            "id": "dump-null-tilde",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "~"
+            }
+        },
+        {
+            "id": "dump-null-empty-root",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "null"
+            }
+        },
+        {
+            "id": "dump-null-empty-nested",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "a: \n"
+            }
+        },
+        {
+            "id": "dump-null-both-flags-error",
+            "op": "dump",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "InvalidArgumentException",
+                    "message": "The Yaml::DUMP_NULL_AS_EMPTY and Yaml::DUMP_NULL_AS_TILDE flags cannot be used together."
+                }
+            }
+        },
+        {
+            "id": "dump-bools-and-ints",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "t: true\nf: false\n'n': -42\n"
+            }
+        },
+        {
+            "id": "dump-floats-and-specials",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "- 1.0\n- 3.5\n- .Inf\n- -.Inf\n- .NaN\n"
+            }
+        },
+        {
+            "id": "dump-strings-quoting",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "plain: hello\nempty: ''\nkeyword: 'true'\nnumeric: '123'\nhex: '0x2a'\noctal: '0o755'\ndate: '2026-12-15'\ncolon: 'a: b'\nquote_opt: \"it's a 'test'\"\ncontrol: \"line1\\nline2\\t!\"\n"
+            }
+        },
+        {
+            "id": "dump-binary-bytes",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "!!binary /+8="
+            }
+        },
+        {
+            "id": "dump-datetime-formats",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "- 2026-12-15T10:20:30+00:00\n- 2026-12-15T10:20:30.120+02:00\n- 2026-12-15T10:20:30.123456+00:00\n"
+            }
+        },
+        {
+            "id": "dump-inline-levels-0",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "{ a: [1, 2] }"
+            }
+        },
+        {
+            "id": "dump-inline-levels-1",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "a: [1, 2]\n"
+            }
+        },
+        {
+            "id": "dump-inline-levels-2",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "a:\n  - 1\n  - 2\n"
+            }
+        },
+        {
+            "id": "dump-empty-array-default",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "{}"
+            }
+        },
+        {
+            "id": "dump-empty-array-as-sequence",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "[]"
+            }
+        },
+        {
+            "id": "dump-object-as-map",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "host: app.example.test\nempty: {}\n"
+            }
+        },
+        {
+            "id": "dump-numeric-key-as-string",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "'200': ok\n'404': missing\n"
+            }
+        },
+        {
+            "id": "dump-compact-nested-mapping",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "- name: alpha\n  count: 1\n- name: beta\n  count: 2\n"
+            }
+        },
+        {
+            "id": "dump-force-double-quotes",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "\"name\": \"example\"\n\"nested\":\n    \"a\": \"b\"\n"
+            }
+        },
+        {
+            "id": "dump-multiline-literal-block-strip",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "note: |-\n  first\n  second"
+            }
+        },
+        {
+            "id": "dump-multiline-literal-block-clip",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "note: |\n  first\n  second\n"
+            }
+        },
+        {
+            "id": "dump-multiline-literal-block-keep",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "note: |+\n  first\n  second\n\n"
+            }
+        },
+        {
+            "id": "dump-multiline-literal-block-leading-space",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "note: |2-\n    indented\n  normal"
+            }
+        },
+        {
+            "id": "dump-multiline-literal-block-crlf-fallback",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "note: \"first\\r\\nsecond\"\n"
+            }
+        },
+        {
+            "id": "dump-tagged-value-scalar-and-map",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "a: !custom val\nb: !service\n  id: 1\n"
+            }
+        },
+        {
+            "id": "dump-tagged-multiline-literal",
+            "op": "dump",
+            "out": {
+                "ok": true,
+                "yaml": "q: !sql |-\n  SELECT 1\n  FROM dual"
+            }
+        },
+        {
+            "id": "dump-invalid-indent-zero-error",
+            "op": "dump",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "InvalidArgumentException",
+                    "message": "The indentation must be greater than zero."
+                }
+            }
+        },
+        {
+            "id": "dump-invalid-indent-negative-error",
+            "op": "dump",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "InvalidArgumentException",
+                    "message": "The indentation must be greater than zero."
+                }
+            }
+        }
+    ]
+}

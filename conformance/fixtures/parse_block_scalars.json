@@ -1,0 +1,402 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "symfony/polyfill-ctype": "v1.37.0",
+            "symfony/yaml": "v8.2.1"
+        }
+    },
+    "group": "parse_block_scalars",
+    "cases": [
+        {
+            "id": "block-scalar-literal-clip",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "line 1\nline 2\n"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-strip",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "line 1\nline 2"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-keep",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "line 1\nline 2\n\n"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-indent-indicator",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "  indented\nnormal\n"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-indent-and-strip",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "  indented\nnormal"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-strip-and-indent",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "  indented\nnormal"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-leading-blank-lines",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "\nafter blank\n"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-only-newlines-keep",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "\n\n"
+                            }
+                        },
+                        {
+                            "k": "next",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-only-newlines-clip",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": ""
+                            }
+                        },
+                        {
+                            "k": "next",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-empty-eof",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": ""
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-literal-with-comment",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "hello\nworld"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-folded-clip",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "folded line\nnext paragraph continues\n"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-folded-strip",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "folded line"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-folded-keep",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "folded line\n\n"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-folded-more-indented",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "text",
+                            "v": {
+                                "t": "str",
+                                "v": "normal\n  indented\n  still indented\nback to normal\n"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-root-literal",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": "root line 1\nroot line 2\n"
+                }
+            }
+        },
+        {
+            "id": "block-scalar-root-folded-strip",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": "root folded second"
+                }
+            }
+        },
+        {
+            "id": "block-scalar-in-sequence",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "str",
+                            "v": "item 1\nline 2\n"
+                        },
+                        {
+                            "t": "str",
+                            "v": "item 2 folded"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "block-scalar-compact-mapping-in-sequence",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "map",
+                            "object": false,
+                            "v": [
+                                {
+                                    "k": "body",
+                                    "v": {
+                                        "t": "str",
+                                        "v": "first\nsecond"
+                                    }
+                                },
+                                {
+                                    "k": "title",
+                                    "v": {
+                                        "t": "str",
+                                        "v": "note"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}

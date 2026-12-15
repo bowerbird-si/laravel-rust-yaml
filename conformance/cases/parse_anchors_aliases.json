@@ -1,0 +1,28 @@
+{
+  "group": "parse_anchors_aliases",
+  "cases": [
+    {"id": "anchor-scalar-block", "op": "parse", "input": "a: &ref hello\nb: *ref\n"},
+    {"id": "anchor-mapping-block", "op": "parse", "input": "defaults: &def\n  host: db.example.test\n  port: 5432\nreplica: *def\n"},
+    {"id": "anchor-sequence-block", "op": "parse", "input": "list: &items\n  - one\n  - two\ncopy: *items\n"},
+    {"id": "anchor-inline-sequence", "op": "parse", "input": "[&a 1, *a, &b [2, 3], *b]"},
+    {"id": "anchor-inline-mapping", "op": "parse", "input": "{ a: &v hello, b: *v }"},
+    {"id": "anchor-merge-single", "op": "parse", "input": "base: &base\n  a: 1\n  b: 2\nchild:\n  <<: *base\n  b: 20\n  c: 3\n"},
+    {"id": "anchor-merge-precedence-before-merge", "op": "parse", "input": "base: &base\n  a: 1\n  b: 2\nchild:\n  b: 20\n  <<: *base\n  c: 3\n"},
+    {"id": "anchor-merge-list", "op": "parse", "input": "a: &a\n  x: 1\n  y: 2\nb: &b\n  y: 20\n  z: 3\nout:\n  <<: [*a, *b]\n  w: 4\n"},
+    {"id": "anchor-merge-inline", "op": "parse", "input": "base: &base { a: 1, b: 2 }\nout: { <<: *base, b: 9, c: 3 }\n"},
+    {"id": "anchor-merge-scalar-error", "op": "parse", "input": "base: &base scalar\nout:\n  <<: *base\n"},
+    {"id": "anchor-missing-reference-error", "op": "parse", "input": "a: *unknown\n"},
+    {"id": "anchor-circular-reference-error", "op": "parse", "input": "a: &self\n  nested: *self\n"},
+    {"id": "anchor-alias-disabled-error", "op": "parse", "input": "a: &v 1\nb: *v\n", "flags": ["PARSE_EXCEPTION_ON_ALIAS"]},
+    {"id": "anchor-alias-comment-after", "op": "parse", "input": "a: &ref 42\nb: *ref # comment\n"},
+    {"id": "anchor-empty-alias-error", "op": "parse", "input": "a: *\n"},
+    {"id": "limit-nesting-exceeded-flow", "op": "parse", "input": "[[[[1]]]]", "max_nesting": 3},
+    {"id": "limit-nesting-allowed-flow", "op": "parse", "input": "[[[1]]]", "max_nesting": 3},
+    {"id": "limit-nesting-exceeded-block", "op": "parse", "input": "a:\n  b:\n    c:\n      d: 1\n", "max_nesting": 2},
+    {"id": "limit-collection-aliases-exceeded", "op": "parse", "input": "base: &b [1, 2]\na: *b\nb: *b\nc: *b\n", "max_aliases": 2},
+    {"id": "limit-collection-aliases-scalars-not-counted", "op": "parse", "input": "base: &s hello\na: *s\nb: *s\nc: *s\n", "max_aliases": 1},
+    {"id": "limit-billion-laughs-rejected", "op": "parse", "input": "a: &a [1, 1, 1, 1]\nb: &b [*a, *a, *a, *a]\nc: &c [*b, *b, *b, *b]\nd: &d [*c, *c, *c, *c]\ne: &e [*d, *d, *d, *d]\nf: &f [*e, *e, *e, *e]\n", "max_aliases": 32},
+    {"id": "limit-invalid-max-nesting-error", "op": "parse", "input": "a: 1", "max_nesting": 0},
+    {"id": "limit-invalid-max-aliases-error", "op": "parse", "input": "a: 1", "max_aliases": -1}
+  ]
+}

@@ -5,16 +5,17 @@ schema = 1
 [upstream]
 package = "symfony/yaml"
 version = "8.2.1"
-commit = "2b59d67f959434da4d8bccd575d0d8eab5ffa74c"     # the full commit SHA of that release
+commit = "2b59d67f959434da4d8bccd575d0d8eab5ffa74c"
 license = "MIT"
 url = "https://github.com/symfony/yaml"
 
 [environment]
 # The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
+image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cbadecf3fdcea15e445b9d86e0f2fc8ab07ed17686de"
+php = "8.5"
 
 [environment.packages]
+"symfony/polyfill-ctype" = "v1.37.0"
 "symfony/yaml" = "v8.2.1"
 
 [regenerate]
@@ -23,19 +24,199 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 235
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-15
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+# ---------------------------------------------------------------------------
+# Entrypoints and constructor limits (Yaml, Parser, Dumper)
+# ---------------------------------------------------------------------------
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of symfony/yaml"
+id = "yaml.parse"
+upstream = "Yaml::parse($input, $flags = 0, $maxNestingLevel = 128, $maxAliasesForCollections = 128)"
 status = "planned"
 core = true
+
+[[ability]]
+id = "yaml.parse_file"
+upstream = "Yaml::parseFile($filename, $flags = 0, $maxNestingLevel = 128, $maxAliasesForCollections = 128)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "yaml.dump"
+upstream = "Yaml::dump($input, $inline = 2, $indent = 4, $flags = 0)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parser.limits"
+upstream = "Parser::__construct($maxNestingLevel = 128, $maxAliasesForCollections = 128) and alias node expansion bounds"
+status = "planned"
+core = true
+
+[[ability]]
+id = "dumper.indentation"
+upstream = "Dumper::__construct($indentation = 4) and Dumper::dump($input, $inline = 0, $indent = 0, $flags = 0)"
+status = "planned"
+core = true
+
+# ---------------------------------------------------------------------------
+# Parsing syntax, tags, anchors, dates, and errors
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "parse.scalars"
+upstream = "Parser/Inline/Unescaper scalar parsing (plain, single/double quotes, escapes, multiline, null, bool, int, octal, hex, float, .inf, .nan)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.block_collections"
+upstream = "Parser block mappings, block sequences, unindented sequences under mapping keys, compact nested mappings"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.inline_collections"
+upstream = "Inline flow sequences [...], flow mappings {...}, multiline flow collections, embedded mappings in sequences"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.block_scalars"
+upstream = "Parser literal (|) and folded (>) block scalars with chomping (-/+/clip), indentation indicators, and root block scalars"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.document_structure"
+upstream = "Parser UTF-8 BOM stripping, CRLF/CR normalization, %YAML header, --- and ... markers, comments, single-document and no-tab enforcement"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.anchors_and_aliases"
+upstream = "Parser/Inline anchors (&ref), aliases (*ref), merge keys (<<), circular/missing reference errors, and Yaml::PARSE_EXCEPTION_ON_ALIAS"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.dates"
+upstream = "Inline ISO-8601 date/timestamp parsing (UTC Unix timestamp by default, DateTime with Yaml::PARSE_DATETIME, invalid date errors)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.builtin_tags"
+upstream = "Inline/Parser built-in tags (!!str, !!null, !!bool, !!int, !!float, !!binary, non-specific !, tagged block scalars)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.custom_tags"
+upstream = "Yaml::PARSE_CUSTOM_TAGS and TaggedValue for scalars, block scalars, and collections"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.object_for_map"
+upstream = "Yaml::PARSE_OBJECT_FOR_MAP distinguishing mappings from sequences and rejecting NUL-prefixed keys"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.errors"
+upstream = "ParseException with line, snippet, and filename for duplicate keys, indentation, syntax, and UTF-8 errors"
+status = "planned"
+core = true
+
+[[ability]]
+id = "parse.exception_on_invalid_type"
+upstream = "Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE raising ParseException on disabled !php/object, !php/const, and !php/enum tags"
+status = "planned"
+core = false
+
+[[ability]]
+id = "parse.php_object"
+upstream = "Yaml::PARSE_OBJECT unserializing !php/object payloads"
+status = "planned"
+core = false
+
+[[ability]]
+id = "parse.php_constant"
+upstream = "Yaml::PARSE_CONSTANT resolving !php/const and !php/enum tags"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# Dumping and escaping
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "dump.scalars_and_escaping"
+upstream = "Inline::dump and Escaper quoting, double/single escape rules, binary !!binary base64, DateTime ISO-8601, and TaggedValue"
+status = "planned"
+core = true
+
+[[ability]]
+id = "dump.block_and_inline"
+upstream = "Dumper inline depth threshold switching between block and flow styles and Inline::isHash detection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "dump.flags_null"
+upstream = "Yaml::DUMP_NULL_AS_TILDE, Yaml::DUMP_NULL_AS_EMPTY, and invalid flag combination rejection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "dump.flags_collections"
+upstream = "Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE, Yaml::DUMP_OBJECT_AS_MAP, Yaml::DUMP_NUMERIC_KEY_AS_STRING, Yaml::DUMP_COMPACT_NESTED_MAPPING"
+status = "planned"
+core = true
+
+[[ability]]
+id = "dump.flags_strings"
+upstream = "Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK and Yaml::DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES"
+status = "planned"
+core = true
+
+[[ability]]
+id = "dump.php_object_and_invalid_type"
+upstream = "Yaml::DUMP_OBJECT and Yaml::DUMP_EXCEPTION_ON_INVALID_TYPE"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# Linting and JSON Schema resolution/validation
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "lint.syntax"
+upstream = "LintCommand (lint:yaml) syntax validation for stdin, files, directories (*.yml, *.yaml), --exclude, and --parse-tags"
+status = "planned"
+core = true
+
+[[ability]]
+id = "lint.formats"
+upstream = "LintCommand output formats (txt, json, github, gitlab) and exit codes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "schema.header_resolver"
+upstream = "Schema\\FileHeaderSchemaResolver and FileUri resolving # yaml-language-server: $schema and # $schema headers"
+status = "planned"
+core = false
+
+[[ability]]
+id = "schema.validator"
+upstream = "Schema\\SchemaValidator local JSON Schema validation and YAML line-number resolution for --check-schema and --schema"
+status = "planned"
+core = false

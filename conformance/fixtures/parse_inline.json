@@ -1,0 +1,505 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "symfony/polyfill-ctype": "v1.37.0",
+            "symfony/yaml": "v8.2.1"
+        }
+    },
+    "group": "parse_inline",
+    "cases": [
+        {
+            "id": "inline-empty-sequence",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": []
+                }
+            }
+        },
+        {
+            "id": "inline-empty-mapping",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": []
+                }
+            }
+        },
+        {
+            "id": "inline-sequence-scalars",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "int",
+                            "v": 1
+                        },
+                        {
+                            "t": "float",
+                            "v": 2.5
+                        },
+                        {
+                            "t": "bool",
+                            "v": true
+                        },
+                        {
+                            "t": "bool",
+                            "v": false
+                        },
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "str",
+                            "v": "a"
+                        },
+                        {
+                            "t": "str",
+                            "v": "b"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-sequence-trailing-comma",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "int",
+                            "v": 1
+                        },
+                        {
+                            "t": "int",
+                            "v": 2
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-sequence-empty-elements",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "int",
+                            "v": 1
+                        },
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "int",
+                            "v": 2
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-simple",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        },
+                        {
+                            "k": "b",
+                            "v": {
+                                "t": "str",
+                                "v": "two"
+                            }
+                        },
+                        {
+                            "k": "c",
+                            "v": {
+                                "t": "bool",
+                                "v": true
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-nested",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "seq",
+                                "v": [
+                                    {
+                                        "t": "int",
+                                        "v": 1
+                                    },
+                                    {
+                                        "t": "map",
+                                        "object": false,
+                                        "v": [
+                                            {
+                                                "k": "b",
+                                                "v": {
+                                                    "t": "int",
+                                                    "v": 2
+                                                }
+                                            },
+                                            {
+                                                "k": "c",
+                                                "v": {
+                                                    "t": "seq",
+                                                    "v": [
+                                                        {
+                                                            "t": "int",
+                                                            "v": 3
+                                                        },
+                                                        {
+                                                            "t": "int",
+                                                            "v": 4
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-multiline",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        },
+                        {
+                            "k": "b",
+                            "v": {
+                                "t": "seq",
+                                "v": [
+                                    {
+                                        "t": "int",
+                                        "v": 2
+                                    },
+                                    {
+                                        "t": "int",
+                                        "v": 3
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-sequence-multiline",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "str",
+                            "v": "one"
+                        },
+                        {
+                            "t": "str",
+                            "v": "two"
+                        },
+                        {
+                            "t": "str",
+                            "v": "three"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-embedded-mapping-in-sequence",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "map",
+                            "object": false,
+                            "v": [
+                                {
+                                    "k": "a",
+                                    "v": {
+                                        "t": "int",
+                                        "v": 1
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "t": "map",
+                            "object": false,
+                            "v": [
+                                {
+                                    "k": "b",
+                                    "v": {
+                                        "t": "int",
+                                        "v": 2
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "t": "map",
+                            "object": false,
+                            "v": [
+                                {
+                                    "k": "c",
+                                    "v": {
+                                        "t": "seq",
+                                        "v": [
+                                            {
+                                                "t": "int",
+                                                "v": 3
+                                            },
+                                            {
+                                                "t": "int",
+                                                "v": 4
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-with-colon-value-quoted",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "url",
+                            "v": {
+                                "t": "str",
+                                "v": "https://example.test/path"
+                            }
+                        },
+                        {
+                            "k": "label",
+                            "v": {
+                                "t": "str",
+                                "v": "a: b"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-null-value",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "null"
+                            }
+                        },
+                        {
+                            "k": "b",
+                            "v": {
+                                "t": "null"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-duplicate-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Duplicate key \"a\" detected at line 1 (near \"{ a: 1, a: 2 }\").",
+                    "line": 1,
+                    "snippet": "{ a: 1, a: 2 }"
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-colon-no-space-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Colons must be followed by a space or an indication character (i.e. \" \", \",\", \"[\", \"]\", \"{\", \"}\") at line 1 (near \"{ a:b }\").",
+                    "line": 1,
+                    "snippet": "{ a:b }"
+                }
+            }
+        },
+        {
+            "id": "inline-mapping-quoted-key-colon-no-space",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "str",
+                                "v": "b"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inline-unterminated-sequence-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Malformed inline YAML string at line 1 (near \"[1, 2\").",
+                    "line": 1,
+                    "snippet": "[1, 2"
+                }
+            }
+        },
+        {
+            "id": "inline-unterminated-mapping-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Malformed inline YAML string at line 1 (near \"{ a: 1\").",
+                    "line": 1,
+                    "snippet": "{ a: 1"
+                }
+            }
+        },
+        {
+            "id": "inline-unexpected-trailing-chars-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Unexpected token \"extra\" at line 1 (near \"[1, 2] extra\").",
+                    "line": 1,
+                    "snippet": "[1, 2] extra"
+                }
+            }
+        },
+        {
+            "id": "inline-complex-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Complex mappings are not supported at line 1 (near \"{ [1, 2]: value }\").",
+                    "line": 1,
+                    "snippet": "{ [1, 2]: value }"
+                }
+            }
+        },
+        {
+            "id": "inline-missing-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Missing mapping key at line 1 (near \"{ : value }\").",
+                    "line": 1,
+                    "snippet": "{ : value }"
+                }
+            }
+        },
+        {
+            "id": "inline-implicit-cast-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Implicit casting of incompatible mapping keys to strings is not supported. Quote your evaluable mapping keys instead at line 1 (near \"{ 1.5: value }\").",
+                    "line": 1,
+                    "snippet": "{ 1.5: value }"
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,830 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "symfony/polyfill-ctype": "v1.37.0",
+            "symfony/yaml": "v8.2.1"
+        }
+    },
+    "group": "parse_dates_tags",
+    "cases": [
+        {
+            "id": "date-plain-utc-timestamp",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1797292800
+                }
+            }
+        },
+        {
+            "id": "date-datetime-iso-z",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1797330030
+                }
+            }
+        },
+        {
+            "id": "date-datetime-space-offset",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1797322830
+                }
+            }
+        },
+        {
+            "id": "date-datetime-fractional-default",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "float",
+                    "v": 1797330030.125
+                }
+            }
+        },
+        {
+            "id": "date-datetime-flag-date-only",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "datetime",
+                    "iso": "2026-12-15T00:00:00+00:00",
+                    "epoch": 1797292800,
+                    "micros": 0,
+                    "offset": 0
+                }
+            }
+        },
+        {
+            "id": "date-datetime-flag-with-offset",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "datetime",
+                    "iso": "2026-12-15T10:20:30+02:00",
+                    "epoch": 1797322830,
+                    "micros": 0,
+                    "offset": 7200
+                }
+            }
+        },
+        {
+            "id": "date-datetime-flag-with-micros",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "datetime",
+                    "iso": "2026-12-15T10:20:30.123456+00:00",
+                    "epoch": 1797330030,
+                    "micros": 123456,
+                    "offset": 0
+                }
+            }
+        },
+        {
+            "id": "date-rollover-feb-30",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1772409600
+                }
+            }
+        },
+        {
+            "id": "date-invalid-month-day-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The date \"2026-50-50\" could not be parsed as it is an invalid date at line 1 (near \"2026-50-50\").",
+                    "line": 1,
+                    "snippet": "2026-50-50"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-str",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": "123"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-str-empty",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": ""
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-str-quoted",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": "true"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-null",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "null"
+                        },
+                        {
+                            "t": "null"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-null-invalid-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The value \"foo\" is not a valid \"!!null\" value at line 1 (near \"!!null foo\").",
+                    "line": 1,
+                    "snippet": "!!null foo"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-bool",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "bool",
+                            "v": true
+                        },
+                        {
+                            "t": "bool",
+                            "v": true
+                        },
+                        {
+                            "t": "bool",
+                            "v": true
+                        },
+                        {
+                            "t": "bool",
+                            "v": false
+                        },
+                        {
+                            "t": "bool",
+                            "v": false
+                        },
+                        {
+                            "t": "bool",
+                            "v": false
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-bool-invalid-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The value \"yes\" is not a valid \"!!bool\" value at line 1 (near \"!!bool yes\").",
+                    "line": 1,
+                    "snippet": "!!bool yes"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-int",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "int",
+                            "v": 42
+                        },
+                        {
+                            "t": "int",
+                            "v": -7
+                        },
+                        {
+                            "t": "int",
+                            "v": 100
+                        },
+                        {
+                            "t": "int",
+                            "v": 63
+                        },
+                        {
+                            "t": "int",
+                            "v": 42
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-int-invalid-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The value \"1.5\" is not a valid \"!!int\" value at line 1 (near \"!!int 1.5\").",
+                    "line": 1,
+                    "snippet": "!!int 1.5"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-int-overflow-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The integer \"99999999999999999999999\" is out of range at line 1 (near \"!!int 99999999999999999999999\").",
+                    "line": 1,
+                    "snippet": "!!int 99999999999999999999999"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-float",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "seq",
+                    "v": [
+                        {
+                            "t": "float",
+                            "v": 1.0
+                        },
+                        {
+                            "t": "float",
+                            "v": 1.5
+                        },
+                        {
+                            "t": "float",
+                            "special": "inf"
+                        },
+                        {
+                            "t": "float",
+                            "special": "-inf"
+                        },
+                        {
+                            "t": "float",
+                            "special": "nan"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-float-invalid-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The value \"nope\" is not a valid \"!!float\" value at line 1 (near \"!!float nope\").",
+                    "line": 1,
+                    "snippet": "!!float nope"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-binary-utf8",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": "Hello"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-binary-raw-bytes",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bytes",
+                    "b64": "/+8="
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-binary-block-scalar",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "data",
+                            "v": {
+                                "t": "str",
+                                "v": "Hello"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-binary-empty",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "str",
+                    "v": ""
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-binary-invalid-len-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The normalized base64 encoded data (data without whitespace characters) length must be a multiple of four (3 bytes given) at line 1 (near \"!!binary abc\").",
+                    "line": 1,
+                    "snippet": "!!binary abc"
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-binary-invalid-chars-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The base64 encoded data (@@@@) contains invalid characters at line 1 (near \"!!binary @@@@\").",
+                    "line": 1,
+                    "snippet": "!!binary @@@@"
+                }
+            }
+        },
+        {
+            "id": "tag-non-specific-bang",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 123
+                }
+            }
+        },
+        {
+            "id": "tag-builtin-unsupported-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The built-in tag \"!!set\" is not implemented at line 1 (near \"!!set { a: null }\").",
+                    "line": 1,
+                    "snippet": "!!set { a: null }"
+                }
+            }
+        },
+        {
+            "id": "tag-custom-scalar",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "tagged",
+                    "tag": "my_tag",
+                    "v": {
+                        "t": "str",
+                        "v": "hello"
+                    }
+                }
+            }
+        },
+        {
+            "id": "tag-custom-mapping",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "item",
+                            "v": {
+                                "t": "tagged",
+                                "tag": "service",
+                                "v": {
+                                    "t": "map",
+                                    "object": false,
+                                    "v": [
+                                        {
+                                            "k": "name",
+                                            "v": {
+                                                "t": "str",
+                                                "v": "mailer"
+                                            }
+                                        },
+                                        {
+                                            "k": "retries",
+                                            "v": {
+                                                "t": "int",
+                                                "v": 3
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-custom-sequence",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "items",
+                            "v": {
+                                "t": "tagged",
+                                "tag": "list",
+                                "v": {
+                                    "t": "seq",
+                                    "v": [
+                                        {
+                                            "t": "int",
+                                            "v": 1
+                                        },
+                                        {
+                                            "t": "int",
+                                            "v": 2
+                                        },
+                                        {
+                                            "t": "int",
+                                            "v": 3
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-custom-block-scalar",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "sql",
+                            "v": {
+                                "t": "tagged",
+                                "tag": "query",
+                                "v": {
+                                    "t": "str",
+                                    "v": "SELECT 1"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-custom-with-anchor-both-orders",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "tagged",
+                                "tag": "custom",
+                                "v": {
+                                    "t": "int",
+                                    "v": 1
+                                }
+                            }
+                        },
+                        {
+                            "k": "b",
+                            "v": {
+                                "t": "tagged",
+                                "tag": "custom",
+                                "v": {
+                                    "t": "int",
+                                    "v": 2
+                                }
+                            }
+                        },
+                        {
+                            "k": "c",
+                            "v": {
+                                "t": "tagged",
+                                "tag": "custom",
+                                "v": {
+                                    "t": "int",
+                                    "v": 1
+                                }
+                            }
+                        },
+                        {
+                            "k": "d",
+                            "v": {
+                                "t": "tagged",
+                                "tag": "custom",
+                                "v": {
+                                    "t": "int",
+                                    "v": 2
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "tag-custom-disabled-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Tags support is not enabled. Enable the \"Yaml::PARSE_CUSTOM_TAGS\" flag to use \"!my_tag\" at line 1 (near \"!my_tag hello\").",
+                    "line": 1,
+                    "snippet": "!my_tag hello"
+                }
+            }
+        },
+        {
+            "id": "flag-object-for-map",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": true,
+                    "v": [
+                        {
+                            "k": "map",
+                            "v": {
+                                "t": "map",
+                                "object": true,
+                                "v": [
+                                    {
+                                        "k": "a",
+                                        "v": {
+                                            "t": "int",
+                                            "v": 1
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "k": "empty_map",
+                            "v": {
+                                "t": "map",
+                                "object": true,
+                                "v": []
+                            }
+                        },
+                        {
+                            "k": "empty_seq",
+                            "v": {
+                                "t": "seq",
+                                "v": []
+                            }
+                        },
+                        {
+                            "k": "seq",
+                            "v": {
+                                "t": "seq",
+                                "v": [
+                                    {
+                                        "t": "int",
+                                        "v": 1
+                                    },
+                                    {
+                                        "t": "int",
+                                        "v": 2
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "flag-object-for-map-nul-key-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Mapping keys starting with a NUL byte are not supported with the \"Yaml::PARSE_OBJECT_FOR_MAP\" flag at line 1 (near \"\"\\0key\": 1\").",
+                    "line": 1,
+                    "snippet": "\"\\0key\": 1"
+                }
+            }
+        },
+        {
+            "id": "flag-php-object-disabled-null",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "flag-php-object-disabled-throws",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "Object support when parsing a YAML file has been disabled at line 1 (near \"!php/object 'O:8:\"stdClass\":0:{}'\").",
+                    "line": 1,
+                    "snippet": "!php/object 'O:8:\"stdClass\":0:{}'"
+                }
+            }
+        },
+        {
+            "id": "flag-php-object-enabled-php-oracle",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": true,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "int",
+                                "v": 1
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "flag-php-const-disabled-null",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "flag-php-const-disabled-throws",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The string \"!php/const CONFORMANCE_TEST_STRING\" could not be parsed as a constant. Did you forget to pass the \"Yaml::PARSE_CONSTANT\" flag to the parser? at line 1 (near \"!php/const CONFORMANCE_TEST_STRING\")",
+                    "line": 1,
+                    "snippet": "!php/const CONFORMANCE_TEST_STRING"
+                }
+            }
+        },
+        {
+            "id": "flag-php-const-enabled",
+            "op": "parse",
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "map",
+                    "object": false,
+                    "v": [
+                        {
+                            "k": "a",
+                            "v": {
+                                "t": "str",
+                                "v": "hello-const"
+                            }
+                        },
+                        {
+                            "k": "b",
+                            "v": {
+                                "t": "int",
+                                "v": 42
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "flag-php-const-undefined-error",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The constant \"UNDEFINED_CONFORMANCE_CONST\" is not defined at line 1 (near \"!php/const UNDEFINED_CONFORMANCE_CONST\").",
+                    "line": 1,
+                    "snippet": "!php/const UNDEFINED_CONFORMANCE_CONST"
+                }
+            }
+        },
+        {
+            "id": "flag-php-enum-disabled-throws",
+            "op": "parse",
+            "out": {
+                "ok": false,
+                "error": {
+                    "type": "ParseException",
+                    "message": "The string \"!php/enum ExampleEnum::One\" could not be parsed as an enum. Did you forget to pass the \"Yaml::PARSE_CONSTANT\" flag to the parser? at line 1 (near \"!php/enum ExampleEnum::One\")",
+                    "line": 1,
+                    "snippet": "!php/enum ExampleEnum::One"
+                }
+            }
+        }
+    ]
+}
