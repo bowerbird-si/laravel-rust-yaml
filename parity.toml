@@ -326,6 +326,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::linter_checks_directories_excludes_tags_schemas_and_formats",
+  "crates/laravel-rust-yaml/tests/adapter.rs::yaml_lint_command_handles_stdin_files_formats_and_schemas",
 ]
 
 [[ability]]
@@ -335,6 +336,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::linter_checks_directories_excludes_tags_schemas_and_formats",
+  "crates/laravel-rust-yaml/tests/adapter.rs::yaml_lint_command_handles_stdin_files_formats_and_schemas",
 ]
 
 [[ability]]

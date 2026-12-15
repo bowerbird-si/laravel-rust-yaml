@@ -3,8 +3,8 @@ name = "laravel-rust-yaml"
 description = "Rust port of symfony/yaml: YAML parser, dumper, and linter with bounded alias expansion and nesting limits. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-yaml"
 readme = "README.md"
-keywords = ["laravel", "yaml", "symfony"]
-categories = ["web-programming"]
+keywords = ["laravel", "yaml", "symfony", "parser", "dumper"]
+categories = ["encoding", "parser-implementations", "web-programming"]
 include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
@@ -15,6 +15,14 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+laravel-rust.workspace = true
+laravel-rust-yaml-core = { version = "0.1.0", path = "../laravel-rust-yaml-core" }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true
