@@ -13,6 +13,7 @@
         {
             "id": "block-simple-mapping",
             "op": "parse",
+            "input": "name: example\nport: 8080\nenabled: true\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -47,6 +48,7 @@
         {
             "id": "block-nested-mapping",
             "op": "parse",
+            "input": "server:\n    host: app.example.test\n    port: 443\n    tls:\n        enabled: true\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -99,6 +101,7 @@
         {
             "id": "block-simple-sequence",
             "op": "parse",
+            "input": "- alpha\n- beta\n- gamma\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -123,6 +126,7 @@
         {
             "id": "block-nested-sequence",
             "op": "parse",
+            "input": "- - a\n  - b\n- - c\n  - d\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -161,6 +165,7 @@
         {
             "id": "block-sequence-of-mappings",
             "op": "parse",
+            "input": "- name: first\n  count: 1\n- name: second\n  count: 2\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -213,6 +218,7 @@
         {
             "id": "block-mapping-of-sequences-indented",
             "op": "parse",
+            "input": "items:\n  - one\n  - two\nother: value\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -249,6 +255,7 @@
         {
             "id": "block-mapping-of-sequences-unindented",
             "op": "parse",
+            "input": "items:\n- one\n- two\nother: value\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -285,6 +292,7 @@
         {
             "id": "block-null-mapping-value",
             "op": "parse",
+            "input": "empty_key:\nnext_key: ok\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -311,6 +319,7 @@
         {
             "id": "block-empty-sequence-item",
             "op": "parse",
+            "input": "-\n- two\n-\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -333,6 +342,7 @@
         {
             "id": "block-quoted-keys",
             "op": "parse",
+            "input": "'yes': 1\n\"a: b\": 2\n\"\": empty\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -367,6 +377,7 @@
         {
             "id": "block-integer-keys",
             "op": "parse",
+            "input": "0: zero\n2: two\n10: ten\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -401,6 +412,7 @@
         {
             "id": "block-bom-stripped",
             "op": "parse",
+            "input": "﻿key: value\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -421,6 +433,7 @@
         {
             "id": "block-crlf-normalized",
             "op": "parse",
+            "input": "a: 1\r\nb: 2\r\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -448,6 +461,7 @@
         {
             "id": "block-cr-normalized",
             "op": "parse",
+            "input": "a: 1\rb: 2\r",
             "out": {
                 "ok": true,
                 "value": {
@@ -475,6 +489,7 @@
         {
             "id": "block-yaml-header-and-markers",
             "op": "parse",
+            "input": "%YAML 1.2\n---\nkey: value\n...\n# trailing comment\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -495,6 +510,7 @@
         {
             "id": "block-root-anchor-ignored",
             "op": "parse",
+            "input": "--- &root\nkey: value\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -515,6 +531,7 @@
         {
             "id": "block-doc-start-inline-scalar",
             "op": "parse",
+            "input": "--- hello\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -526,6 +543,7 @@
         {
             "id": "block-doc-start-collection-error",
             "op": "parse",
+            "input": "--- key: value\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -539,6 +557,7 @@
         {
             "id": "block-multiple-documents-error",
             "op": "parse",
+            "input": "---\na: 1\n---\nb: 2\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -552,6 +571,7 @@
         {
             "id": "block-tab-indentation-error",
             "op": "parse",
+            "input": "a:\n\tb: 1\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -565,6 +585,7 @@
         {
             "id": "block-complex-mapping-error",
             "op": "parse",
+            "input": "? key\n: value\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -578,6 +599,7 @@
         {
             "id": "block-mixed-mapping-then-sequence-error",
             "op": "parse",
+            "input": "a: 1\n- b\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -591,6 +613,7 @@
         {
             "id": "block-mixed-sequence-then-mapping-error",
             "op": "parse",
+            "input": "- a\nb: 1\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -604,6 +627,7 @@
         {
             "id": "block-duplicate-key-error",
             "op": "parse",
+            "input": "a: 1\na: 2\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -617,6 +641,7 @@
         {
             "id": "block-duplicate-null-key-error",
             "op": "parse",
+            "input": "a:\na: 2\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -630,6 +655,7 @@
         {
             "id": "block-unquoted-colon-in-value-error",
             "op": "parse",
+            "input": "a: foo: bar\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -643,6 +669,7 @@
         {
             "id": "block-indentation-error",
             "op": "parse",
+            "input": "a:\n    b: 1\n  c: 2\n",
             "out": {
                 "ok": false,
                 "error": {
@@ -656,6 +683,7 @@
         {
             "id": "block-non-string-key-error",
             "op": "parse",
+            "input": "true: value\n",
             "out": {
                 "ok": false,
                 "error": {

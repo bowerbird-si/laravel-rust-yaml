@@ -13,6 +13,9 @@
         {
             "id": "dump-null-default",
             "op": "dump",
+            "input": {
+                "t": "null"
+            },
             "out": {
                 "ok": true,
                 "yaml": "null"
@@ -21,6 +24,12 @@
         {
             "id": "dump-null-tilde",
             "op": "dump",
+            "input": {
+                "t": "null"
+            },
+            "flags": [
+                "DUMP_NULL_AS_TILDE"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "~"
@@ -29,6 +38,12 @@
         {
             "id": "dump-null-empty-root",
             "op": "dump",
+            "input": {
+                "t": "null"
+            },
+            "flags": [
+                "DUMP_NULL_AS_EMPTY"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "null"
@@ -37,6 +52,20 @@
         {
             "id": "dump-null-empty-nested",
             "op": "dump",
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "a",
+                        "v": {
+                            "t": "null"
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_NULL_AS_EMPTY"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "a: \n"
@@ -45,6 +74,13 @@
         {
             "id": "dump-null-both-flags-error",
             "op": "dump",
+            "input": {
+                "t": "null"
+            },
+            "flags": [
+                "DUMP_NULL_AS_EMPTY",
+                "DUMP_NULL_AS_TILDE"
+            ],
             "out": {
                 "ok": false,
                 "error": {
@@ -56,6 +92,32 @@
         {
             "id": "dump-bools-and-ints",
             "op": "dump",
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "t",
+                        "v": {
+                            "t": "bool",
+                            "v": true
+                        }
+                    },
+                    {
+                        "k": "f",
+                        "v": {
+                            "t": "bool",
+                            "v": false
+                        }
+                    },
+                    {
+                        "k": "n",
+                        "v": {
+                            "t": "int",
+                            "v": -42
+                        }
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "t: true\nf: false\n'n': -42\n"
@@ -64,6 +126,31 @@
         {
             "id": "dump-floats-and-specials",
             "op": "dump",
+            "input": {
+                "t": "seq",
+                "v": [
+                    {
+                        "t": "float",
+                        "v": 1.0
+                    },
+                    {
+                        "t": "float",
+                        "v": 3.5
+                    },
+                    {
+                        "t": "float",
+                        "special": "inf"
+                    },
+                    {
+                        "t": "float",
+                        "special": "-inf"
+                    },
+                    {
+                        "t": "float",
+                        "special": "nan"
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "- 1.0\n- 3.5\n- .Inf\n- -.Inf\n- .NaN\n"
@@ -72,6 +159,81 @@
         {
             "id": "dump-strings-quoting",
             "op": "dump",
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "plain",
+                        "v": {
+                            "t": "str",
+                            "v": "hello"
+                        }
+                    },
+                    {
+                        "k": "empty",
+                        "v": {
+                            "t": "str",
+                            "v": ""
+                        }
+                    },
+                    {
+                        "k": "keyword",
+                        "v": {
+                            "t": "str",
+                            "v": "true"
+                        }
+                    },
+                    {
+                        "k": "numeric",
+                        "v": {
+                            "t": "str",
+                            "v": "123"
+                        }
+                    },
+                    {
+                        "k": "hex",
+                        "v": {
+                            "t": "str",
+                            "v": "0x2a"
+                        }
+                    },
+                    {
+                        "k": "octal",
+                        "v": {
+                            "t": "str",
+                            "v": "0o755"
+                        }
+                    },
+                    {
+                        "k": "date",
+                        "v": {
+                            "t": "str",
+                            "v": "2026-12-15"
+                        }
+                    },
+                    {
+                        "k": "colon",
+                        "v": {
+                            "t": "str",
+                            "v": "a: b"
+                        }
+                    },
+                    {
+                        "k": "quote_opt",
+                        "v": {
+                            "t": "str",
+                            "v": "it's a 'test'"
+                        }
+                    },
+                    {
+                        "k": "control",
+                        "v": {
+                            "t": "str",
+                            "v": "line1\nline2\t!"
+                        }
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "plain: hello\nempty: ''\nkeyword: 'true'\nnumeric: '123'\nhex: '0x2a'\noctal: '0o755'\ndate: '2026-12-15'\ncolon: 'a: b'\nquote_opt: \"it's a 'test'\"\ncontrol: \"line1\\nline2\\t!\"\n"
@@ -80,6 +242,10 @@
         {
             "id": "dump-binary-bytes",
             "op": "dump",
+            "input": {
+                "t": "bytes",
+                "b64": "/+8="
+            },
             "out": {
                 "ok": true,
                 "yaml": "!!binary /+8="
@@ -88,6 +254,23 @@
         {
             "id": "dump-datetime-formats",
             "op": "dump",
+            "input": {
+                "t": "seq",
+                "v": [
+                    {
+                        "t": "datetime",
+                        "iso": "2026-12-15T10:20:30+00:00"
+                    },
+                    {
+                        "t": "datetime",
+                        "iso": "2026-12-15T10:20:30.120+02:00"
+                    },
+                    {
+                        "t": "datetime",
+                        "iso": "2026-12-15T10:20:30.123456+00:00"
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "- 2026-12-15T10:20:30+00:00\n- 2026-12-15T10:20:30.120+02:00\n- 2026-12-15T10:20:30.123456+00:00\n"
@@ -96,6 +279,28 @@
         {
             "id": "dump-inline-levels-0",
             "op": "dump",
+            "inline": 0,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "a",
+                        "v": {
+                            "t": "seq",
+                            "v": [
+                                {
+                                    "t": "int",
+                                    "v": 1
+                                },
+                                {
+                                    "t": "int",
+                                    "v": 2
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "{ a: [1, 2] }"
@@ -104,6 +309,28 @@
         {
             "id": "dump-inline-levels-1",
             "op": "dump",
+            "inline": 1,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "a",
+                        "v": {
+                            "t": "seq",
+                            "v": [
+                                {
+                                    "t": "int",
+                                    "v": 1
+                                },
+                                {
+                                    "t": "int",
+                                    "v": 2
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "a: [1, 2]\n"
@@ -112,6 +339,29 @@
         {
             "id": "dump-inline-levels-2",
             "op": "dump",
+            "inline": 2,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "a",
+                        "v": {
+                            "t": "seq",
+                            "v": [
+                                {
+                                    "t": "int",
+                                    "v": 1
+                                },
+                                {
+                                    "t": "int",
+                                    "v": 2
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "a:\n  - 1\n  - 2\n"
@@ -120,6 +370,10 @@
         {
             "id": "dump-empty-array-default",
             "op": "dump",
+            "input": {
+                "t": "seq",
+                "v": []
+            },
             "out": {
                 "ok": true,
                 "yaml": "{}"
@@ -128,6 +382,13 @@
         {
             "id": "dump-empty-array-as-sequence",
             "op": "dump",
+            "input": {
+                "t": "seq",
+                "v": []
+            },
+            "flags": [
+                "DUMP_EMPTY_ARRAY_AS_SEQUENCE"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "[]"
@@ -136,6 +397,31 @@
         {
             "id": "dump-object-as-map",
             "op": "dump",
+            "inline": 2,
+            "input": {
+                "t": "map",
+                "object": true,
+                "v": [
+                    {
+                        "k": "host",
+                        "v": {
+                            "t": "str",
+                            "v": "app.example.test"
+                        }
+                    },
+                    {
+                        "k": "empty",
+                        "v": {
+                            "t": "map",
+                            "object": true,
+                            "v": []
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_OBJECT_AS_MAP"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "host: app.example.test\nempty: {}\n"
@@ -144,6 +430,29 @@
         {
             "id": "dump-numeric-key-as-string",
             "op": "dump",
+            "inline": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": 200,
+                        "v": {
+                            "t": "str",
+                            "v": "ok"
+                        }
+                    },
+                    {
+                        "k": 404,
+                        "v": {
+                            "t": "str",
+                            "v": "missing"
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_NUMERIC_KEY_AS_STRING"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "'200': ok\n'404': missing\n"
@@ -152,6 +461,54 @@
         {
             "id": "dump-compact-nested-mapping",
             "op": "dump",
+            "inline": 4,
+            "indent": 2,
+            "input": {
+                "t": "seq",
+                "v": [
+                    {
+                        "t": "map",
+                        "v": [
+                            {
+                                "k": "name",
+                                "v": {
+                                    "t": "str",
+                                    "v": "alpha"
+                                }
+                            },
+                            {
+                                "k": "count",
+                                "v": {
+                                    "t": "int",
+                                    "v": 1
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "t": "map",
+                        "v": [
+                            {
+                                "k": "name",
+                                "v": {
+                                    "t": "str",
+                                    "v": "beta"
+                                }
+                            },
+                            {
+                                "k": "count",
+                                "v": {
+                                    "t": "int",
+                                    "v": 2
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_COMPACT_NESTED_MAPPING"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "- name: alpha\n  count: 1\n- name: beta\n  count: 2\n"
@@ -160,6 +517,37 @@
         {
             "id": "dump-force-double-quotes",
             "op": "dump",
+            "inline": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "name",
+                        "v": {
+                            "t": "str",
+                            "v": "example"
+                        }
+                    },
+                    {
+                        "k": "nested",
+                        "v": {
+                            "t": "map",
+                            "v": [
+                                {
+                                    "k": "a",
+                                    "v": {
+                                        "t": "str",
+                                        "v": "b"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "\"name\": \"example\"\n\"nested\":\n    \"a\": \"b\"\n"
@@ -168,6 +556,23 @@
         {
             "id": "dump-multiline-literal-block-strip",
             "op": "dump",
+            "inline": 2,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "note",
+                        "v": {
+                            "t": "str",
+                            "v": "first\nsecond"
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_MULTI_LINE_LITERAL_BLOCK"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "note: |-\n  first\n  second"
@@ -176,6 +581,23 @@
         {
             "id": "dump-multiline-literal-block-clip",
             "op": "dump",
+            "inline": 2,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "note",
+                        "v": {
+                            "t": "str",
+                            "v": "first\nsecond\n"
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_MULTI_LINE_LITERAL_BLOCK"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "note: |\n  first\n  second\n"
@@ -184,6 +606,23 @@
         {
             "id": "dump-multiline-literal-block-keep",
             "op": "dump",
+            "inline": 2,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "note",
+                        "v": {
+                            "t": "str",
+                            "v": "first\nsecond\n\n"
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_MULTI_LINE_LITERAL_BLOCK"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "note: |+\n  first\n  second\n\n"
@@ -192,6 +631,23 @@
         {
             "id": "dump-multiline-literal-block-leading-space",
             "op": "dump",
+            "inline": 2,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "note",
+                        "v": {
+                            "t": "str",
+                            "v": "  indented\nnormal"
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_MULTI_LINE_LITERAL_BLOCK"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "note: |2-\n    indented\n  normal"
@@ -200,6 +656,23 @@
         {
             "id": "dump-multiline-literal-block-crlf-fallback",
             "op": "dump",
+            "inline": 2,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "note",
+                        "v": {
+                            "t": "str",
+                            "v": "first\r\nsecond"
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_MULTI_LINE_LITERAL_BLOCK"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "note: \"first\\r\\nsecond\"\n"
@@ -208,6 +681,43 @@
         {
             "id": "dump-tagged-value-scalar-and-map",
             "op": "dump",
+            "inline": 3,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "a",
+                        "v": {
+                            "t": "tagged",
+                            "tag": "custom",
+                            "v": {
+                                "t": "str",
+                                "v": "val"
+                            }
+                        }
+                    },
+                    {
+                        "k": "b",
+                        "v": {
+                            "t": "tagged",
+                            "tag": "service",
+                            "v": {
+                                "t": "map",
+                                "v": [
+                                    {
+                                        "k": "id",
+                                        "v": {
+                                            "t": "int",
+                                            "v": 1
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            },
             "out": {
                 "ok": true,
                 "yaml": "a: !custom val\nb: !service\n  id: 1\n"
@@ -216,6 +726,27 @@
         {
             "id": "dump-tagged-multiline-literal",
             "op": "dump",
+            "inline": 3,
+            "indent": 2,
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "q",
+                        "v": {
+                            "t": "tagged",
+                            "tag": "sql",
+                            "v": {
+                                "t": "str",
+                                "v": "SELECT 1\nFROM dual"
+                            }
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_MULTI_LINE_LITERAL_BLOCK"
+            ],
             "out": {
                 "ok": true,
                 "yaml": "q: !sql |-\n  SELECT 1\n  FROM dual"
@@ -224,6 +755,11 @@
         {
             "id": "dump-invalid-indent-zero-error",
             "op": "dump",
+            "indent": 0,
+            "input": {
+                "t": "str",
+                "v": "a"
+            },
             "out": {
                 "ok": false,
                 "error": {
@@ -235,6 +771,11 @@
         {
             "id": "dump-invalid-indent-negative-error",
             "op": "dump",
+            "indent": -2,
+            "input": {
+                "t": "str",
+                "v": "a"
+            },
             "out": {
                 "ok": false,
                 "error": {

@@ -13,6 +13,7 @@
         {
             "id": "date-plain-utc-timestamp",
             "op": "parse",
+            "input": "2026-12-15",
             "out": {
                 "ok": true,
                 "value": {
@@ -24,6 +25,7 @@
         {
             "id": "date-datetime-iso-z",
             "op": "parse",
+            "input": "2026-12-15T10:20:30Z",
             "out": {
                 "ok": true,
                 "value": {
@@ -35,6 +37,7 @@
         {
             "id": "date-datetime-space-offset",
             "op": "parse",
+            "input": "2026-12-15 10:20:30 +02:00",
             "out": {
                 "ok": true,
                 "value": {
@@ -46,6 +49,7 @@
         {
             "id": "date-datetime-fractional-default",
             "op": "parse",
+            "input": "2026-12-15T10:20:30.125Z",
             "out": {
                 "ok": true,
                 "value": {
@@ -57,6 +61,10 @@
         {
             "id": "date-datetime-flag-date-only",
             "op": "parse",
+            "input": "2026-12-15",
+            "flags": [
+                "PARSE_DATETIME"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -71,6 +79,10 @@
         {
             "id": "date-datetime-flag-with-offset",
             "op": "parse",
+            "input": "2026-12-15T10:20:30+02:00",
+            "flags": [
+                "PARSE_DATETIME"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -85,6 +97,10 @@
         {
             "id": "date-datetime-flag-with-micros",
             "op": "parse",
+            "input": "2026-12-15T10:20:30.123456Z",
+            "flags": [
+                "PARSE_DATETIME"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -99,6 +115,7 @@
         {
             "id": "date-rollover-feb-30",
             "op": "parse",
+            "input": "2026-02-30",
             "out": {
                 "ok": true,
                 "value": {
@@ -110,6 +127,7 @@
         {
             "id": "date-invalid-month-day-error",
             "op": "parse",
+            "input": "2026-50-50",
             "out": {
                 "ok": false,
                 "error": {
@@ -123,6 +141,7 @@
         {
             "id": "tag-builtin-str",
             "op": "parse",
+            "input": "!!str 123",
             "out": {
                 "ok": true,
                 "value": {
@@ -134,6 +153,7 @@
         {
             "id": "tag-builtin-str-empty",
             "op": "parse",
+            "input": "!!str",
             "out": {
                 "ok": true,
                 "value": {
@@ -145,6 +165,7 @@
         {
             "id": "tag-builtin-str-quoted",
             "op": "parse",
+            "input": "!!str \"true\"",
             "out": {
                 "ok": true,
                 "value": {
@@ -156,6 +177,7 @@
         {
             "id": "tag-builtin-null",
             "op": "parse",
+            "input": "[!!null, !!null ~, !!null null, !!null Null, !!null NULL]",
             "out": {
                 "ok": true,
                 "value": {
@@ -183,6 +205,7 @@
         {
             "id": "tag-builtin-null-invalid-error",
             "op": "parse",
+            "input": "!!null foo",
             "out": {
                 "ok": false,
                 "error": {
@@ -196,6 +219,7 @@
         {
             "id": "tag-builtin-bool",
             "op": "parse",
+            "input": "[!!bool true, !!bool True, !!bool TRUE, !!bool false, !!bool False, !!bool FALSE]",
             "out": {
                 "ok": true,
                 "value": {
@@ -232,6 +256,7 @@
         {
             "id": "tag-builtin-bool-invalid-error",
             "op": "parse",
+            "input": "!!bool yes",
             "out": {
                 "ok": false,
                 "error": {
@@ -245,6 +270,7 @@
         {
             "id": "tag-builtin-int",
             "op": "parse",
+            "input": "[!!int 42, !!int -7, !!int \"100\", !!int 0o77, !!int 0x2a]",
             "out": {
                 "ok": true,
                 "value": {
@@ -277,6 +303,7 @@
         {
             "id": "tag-builtin-int-invalid-error",
             "op": "parse",
+            "input": "!!int 1.5",
             "out": {
                 "ok": false,
                 "error": {
@@ -290,6 +317,7 @@
         {
             "id": "tag-builtin-int-overflow-error",
             "op": "parse",
+            "input": "!!int 99999999999999999999999",
             "out": {
                 "ok": false,
                 "error": {
@@ -303,6 +331,7 @@
         {
             "id": "tag-builtin-float",
             "op": "parse",
+            "input": "[!!float 1, !!float 1.5, !!float .inf, !!float -.Inf, !!float .NaN]",
             "out": {
                 "ok": true,
                 "value": {
@@ -335,6 +364,7 @@
         {
             "id": "tag-builtin-float-invalid-error",
             "op": "parse",
+            "input": "!!float nope",
             "out": {
                 "ok": false,
                 "error": {
@@ -348,6 +378,7 @@
         {
             "id": "tag-builtin-binary-utf8",
             "op": "parse",
+            "input": "!!binary SGVsbG8=",
             "out": {
                 "ok": true,
                 "value": {
@@ -359,6 +390,7 @@
         {
             "id": "tag-builtin-binary-raw-bytes",
             "op": "parse",
+            "input": "!!binary /+8=",
             "out": {
                 "ok": true,
                 "value": {
@@ -370,6 +402,7 @@
         {
             "id": "tag-builtin-binary-block-scalar",
             "op": "parse",
+            "input": "data: !!binary |\n  SGVs\n  bG8=\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -390,6 +423,7 @@
         {
             "id": "tag-builtin-binary-empty",
             "op": "parse",
+            "input": "!!binary",
             "out": {
                 "ok": true,
                 "value": {
@@ -401,6 +435,7 @@
         {
             "id": "tag-builtin-binary-invalid-len-error",
             "op": "parse",
+            "input": "!!binary abc",
             "out": {
                 "ok": false,
                 "error": {
@@ -414,6 +449,7 @@
         {
             "id": "tag-builtin-binary-invalid-chars-error",
             "op": "parse",
+            "input": "!!binary @@@@",
             "out": {
                 "ok": false,
                 "error": {
@@ -427,6 +463,7 @@
         {
             "id": "tag-non-specific-bang",
             "op": "parse",
+            "input": "! 123",
             "out": {
                 "ok": true,
                 "value": {
@@ -438,6 +475,7 @@
         {
             "id": "tag-builtin-unsupported-error",
             "op": "parse",
+            "input": "!!set { a: null }",
             "out": {
                 "ok": false,
                 "error": {
@@ -451,6 +489,10 @@
         {
             "id": "tag-custom-scalar",
             "op": "parse",
+            "input": "!my_tag hello",
+            "flags": [
+                "PARSE_CUSTOM_TAGS"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -466,6 +508,10 @@
         {
             "id": "tag-custom-mapping",
             "op": "parse",
+            "input": "item: !service\n  name: mailer\n  retries: 3\n",
+            "flags": [
+                "PARSE_CUSTOM_TAGS"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -506,6 +552,10 @@
         {
             "id": "tag-custom-sequence",
             "op": "parse",
+            "input": "items: !list [1, 2, 3]",
+            "flags": [
+                "PARSE_CUSTOM_TAGS"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -543,6 +593,10 @@
         {
             "id": "tag-custom-block-scalar",
             "op": "parse",
+            "input": "sql: !query |-\n  SELECT 1\n",
+            "flags": [
+                "PARSE_CUSTOM_TAGS"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -567,6 +621,10 @@
         {
             "id": "tag-custom-with-anchor-both-orders",
             "op": "parse",
+            "input": "a: !custom &ref1 1\nb: &ref2 !custom 2\nc: *ref1\nd: *ref2\n",
+            "flags": [
+                "PARSE_CUSTOM_TAGS"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -624,6 +682,7 @@
         {
             "id": "tag-custom-disabled-error",
             "op": "parse",
+            "input": "!my_tag hello",
             "out": {
                 "ok": false,
                 "error": {
@@ -637,6 +696,10 @@
         {
             "id": "flag-object-for-map",
             "op": "parse",
+            "input": "map: { a: 1 }\nempty_map: {}\nempty_seq: []\nseq: [1, 2]\n",
+            "flags": [
+                "PARSE_OBJECT_FOR_MAP"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -697,6 +760,10 @@
         {
             "id": "flag-object-for-map-nul-key-error",
             "op": "parse",
+            "input": "\"\\0key\": 1\n",
+            "flags": [
+                "PARSE_OBJECT_FOR_MAP"
+            ],
             "out": {
                 "ok": false,
                 "error": {
@@ -710,6 +777,7 @@
         {
             "id": "flag-php-object-disabled-null",
             "op": "parse",
+            "input": "!php/object 'O:8:\"stdClass\":0:{}'",
             "out": {
                 "ok": true,
                 "value": {
@@ -720,6 +788,10 @@
         {
             "id": "flag-php-object-disabled-throws",
             "op": "parse",
+            "input": "!php/object 'O:8:\"stdClass\":0:{}'",
+            "flags": [
+                "PARSE_EXCEPTION_ON_INVALID_TYPE"
+            ],
             "out": {
                 "ok": false,
                 "error": {
@@ -733,6 +805,10 @@
         {
             "id": "flag-php-object-enabled-php-oracle",
             "op": "parse",
+            "input": "!php/object 'O:8:\"stdClass\":1:{s:1:\"a\";i:1;}'",
+            "flags": [
+                "PARSE_OBJECT"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -753,6 +829,7 @@
         {
             "id": "flag-php-const-disabled-null",
             "op": "parse",
+            "input": "!php/const CONFORMANCE_TEST_STRING",
             "out": {
                 "ok": true,
                 "value": {
@@ -763,6 +840,10 @@
         {
             "id": "flag-php-const-disabled-throws",
             "op": "parse",
+            "input": "!php/const CONFORMANCE_TEST_STRING",
+            "flags": [
+                "PARSE_EXCEPTION_ON_INVALID_TYPE"
+            ],
             "out": {
                 "ok": false,
                 "error": {
@@ -776,6 +857,10 @@
         {
             "id": "flag-php-const-enabled",
             "op": "parse",
+            "input": "a: !php/const CONFORMANCE_TEST_STRING\nb: !php/const CONFORMANCE_TEST_INT\n",
+            "flags": [
+                "PARSE_CONSTANT"
+            ],
             "out": {
                 "ok": true,
                 "value": {
@@ -803,6 +888,10 @@
         {
             "id": "flag-php-const-undefined-error",
             "op": "parse",
+            "input": "!php/const UNDEFINED_CONFORMANCE_CONST",
+            "flags": [
+                "PARSE_CONSTANT"
+            ],
             "out": {
                 "ok": false,
                 "error": {
@@ -816,6 +905,10 @@
         {
             "id": "flag-php-enum-disabled-throws",
             "op": "parse",
+            "input": "!php/enum ExampleEnum::One",
+            "flags": [
+                "PARSE_EXCEPTION_ON_INVALID_TYPE"
+            ],
             "out": {
                 "ok": false,
                 "error": {

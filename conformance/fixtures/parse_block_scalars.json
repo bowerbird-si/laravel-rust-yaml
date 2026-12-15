@@ -13,6 +13,7 @@
         {
             "id": "block-scalar-literal-clip",
             "op": "parse",
+            "input": "text: |\n  line 1\n  line 2\n\n\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -33,6 +34,7 @@
         {
             "id": "block-scalar-literal-strip",
             "op": "parse",
+            "input": "text: |-\n  line 1\n  line 2\n\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -53,6 +55,7 @@
         {
             "id": "block-scalar-literal-keep",
             "op": "parse",
+            "input": "text: |+\n  line 1\n  line 2\n\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -73,6 +76,7 @@
         {
             "id": "block-scalar-literal-indent-indicator",
             "op": "parse",
+            "input": "text: |2\n    indented\n  normal\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -93,6 +97,7 @@
         {
             "id": "block-scalar-literal-indent-and-strip",
             "op": "parse",
+            "input": "text: |2-\n    indented\n  normal\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -113,6 +118,7 @@
         {
             "id": "block-scalar-literal-strip-and-indent",
             "op": "parse",
+            "input": "text: |-2\n    indented\n  normal\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -133,6 +139,7 @@
         {
             "id": "block-scalar-literal-leading-blank-lines",
             "op": "parse",
+            "input": "text: |\n\n  after blank\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -153,6 +160,7 @@
         {
             "id": "block-scalar-literal-only-newlines-keep",
             "op": "parse",
+            "input": "text: |+\n\n\nnext: 1\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -180,6 +188,7 @@
         {
             "id": "block-scalar-literal-only-newlines-clip",
             "op": "parse",
+            "input": "text: |\n\n\nnext: 1\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -207,6 +216,7 @@
         {
             "id": "block-scalar-literal-empty-eof",
             "op": "parse",
+            "input": "text: |",
             "out": {
                 "ok": true,
                 "value": {
@@ -227,6 +237,7 @@
         {
             "id": "block-scalar-literal-with-comment",
             "op": "parse",
+            "input": "text: |- # keep stripped\n  hello\n  world\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -247,6 +258,7 @@
         {
             "id": "block-scalar-folded-clip",
             "op": "parse",
+            "input": "text: >\n  folded\n  line\n\n  next paragraph\n  continues\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -267,6 +279,7 @@
         {
             "id": "block-scalar-folded-strip",
             "op": "parse",
+            "input": "text: >-\n  folded\n  line\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -287,6 +300,7 @@
         {
             "id": "block-scalar-folded-keep",
             "op": "parse",
+            "input": "text: >+\n  folded\n  line\n\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -307,6 +321,7 @@
         {
             "id": "block-scalar-folded-more-indented",
             "op": "parse",
+            "input": "text: >\n  normal\n    indented\n    still indented\n  back to normal\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -327,6 +342,7 @@
         {
             "id": "block-scalar-root-literal",
             "op": "parse",
+            "input": "|\n  root line 1\n  root line 2\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -338,6 +354,7 @@
         {
             "id": "block-scalar-root-folded-strip",
             "op": "parse",
+            "input": ">-\n  root folded\n  second\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -349,6 +366,7 @@
         {
             "id": "block-scalar-in-sequence",
             "op": "parse",
+            "input": "- |\n  item 1\n  line 2\n- >-\n  item 2\n  folded\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -369,6 +387,7 @@
         {
             "id": "block-scalar-compact-mapping-in-sequence",
             "op": "parse",
+            "input": "- body: |-\n    first\n    second\n  title: note\n",
             "out": {
                 "ok": true,
                 "value": {

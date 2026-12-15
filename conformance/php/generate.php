@@ -198,7 +198,7 @@ foreach ($caseFiles as $caseFile) {
 
     foreach ($spec['cases'] as $case) {
         $op = $case['op'];
-        $entry = ['id' => $case['id'], 'op' => $op];
+        $entry = $case;
 
         if ($op === 'parse') {
             $input = isset($case['input_b64'])

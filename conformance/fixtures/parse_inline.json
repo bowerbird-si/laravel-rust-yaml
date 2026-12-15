@@ -13,6 +13,7 @@
         {
             "id": "inline-empty-sequence",
             "op": "parse",
+            "input": "[]",
             "out": {
                 "ok": true,
                 "value": {
@@ -24,6 +25,7 @@
         {
             "id": "inline-empty-mapping",
             "op": "parse",
+            "input": "{}",
             "out": {
                 "ok": true,
                 "value": {
@@ -35,6 +37,7 @@
         {
             "id": "inline-sequence-scalars",
             "op": "parse",
+            "input": "[1, 2.5, true, false, null, 'a', \"b\"]",
             "out": {
                 "ok": true,
                 "value": {
@@ -74,6 +77,7 @@
         {
             "id": "inline-sequence-trailing-comma",
             "op": "parse",
+            "input": "[1, 2, ]",
             "out": {
                 "ok": true,
                 "value": {
@@ -94,6 +98,7 @@
         {
             "id": "inline-sequence-empty-elements",
             "op": "parse",
+            "input": "[, 1, , 2]",
             "out": {
                 "ok": true,
                 "value": {
@@ -120,6 +125,7 @@
         {
             "id": "inline-mapping-simple",
             "op": "parse",
+            "input": "{ a: 1, b: two, 'c': true }",
             "out": {
                 "ok": true,
                 "value": {
@@ -154,6 +160,7 @@
         {
             "id": "inline-mapping-nested",
             "op": "parse",
+            "input": "{ a: [1, { b: 2, c: [3, 4] }] }",
             "out": {
                 "ok": true,
                 "value": {
@@ -208,6 +215,7 @@
         {
             "id": "inline-mapping-multiline",
             "op": "parse",
+            "input": "{\n  a: 1,\n  b: [2,\n      3],\n}",
             "out": {
                 "ok": true,
                 "value": {
@@ -244,6 +252,7 @@
         {
             "id": "inline-sequence-multiline",
             "op": "parse",
+            "input": "[\n  one,\n  two,\n  # comment\n  three\n]",
             "out": {
                 "ok": true,
                 "value": {
@@ -268,6 +277,7 @@
         {
             "id": "inline-embedded-mapping-in-sequence",
             "op": "parse",
+            "input": "[a: 1, b: 2, c: [3, 4]]",
             "out": {
                 "ok": true,
                 "value": {
@@ -328,6 +338,7 @@
         {
             "id": "inline-mapping-with-colon-value-quoted",
             "op": "parse",
+            "input": "{ url: 'https://example.test/path', label: \"a: b\" }",
             "out": {
                 "ok": true,
                 "value": {
@@ -355,6 +366,7 @@
         {
             "id": "inline-mapping-null-value",
             "op": "parse",
+            "input": "{ a: ~, b: null }",
             "out": {
                 "ok": true,
                 "value": {
@@ -380,6 +392,7 @@
         {
             "id": "inline-mapping-duplicate-key-error",
             "op": "parse",
+            "input": "{ a: 1, a: 2 }",
             "out": {
                 "ok": false,
                 "error": {
@@ -393,6 +406,7 @@
         {
             "id": "inline-mapping-colon-no-space-error",
             "op": "parse",
+            "input": "{ a:b }",
             "out": {
                 "ok": false,
                 "error": {
@@ -406,6 +420,7 @@
         {
             "id": "inline-mapping-quoted-key-colon-no-space",
             "op": "parse",
+            "input": "{ 'a':b }",
             "out": {
                 "ok": true,
                 "value": {
@@ -426,6 +441,7 @@
         {
             "id": "inline-unterminated-sequence-error",
             "op": "parse",
+            "input": "[1, 2",
             "out": {
                 "ok": false,
                 "error": {
@@ -439,6 +455,7 @@
         {
             "id": "inline-unterminated-mapping-error",
             "op": "parse",
+            "input": "{ a: 1",
             "out": {
                 "ok": false,
                 "error": {
@@ -452,6 +469,7 @@
         {
             "id": "inline-unexpected-trailing-chars-error",
             "op": "parse",
+            "input": "[1, 2] extra",
             "out": {
                 "ok": false,
                 "error": {
@@ -465,6 +483,7 @@
         {
             "id": "inline-complex-key-error",
             "op": "parse",
+            "input": "{ [1, 2]: value }",
             "out": {
                 "ok": false,
                 "error": {
@@ -478,6 +497,7 @@
         {
             "id": "inline-missing-key-error",
             "op": "parse",
+            "input": "{ : value }",
             "out": {
                 "ok": false,
                 "error": {
@@ -491,6 +511,7 @@
         {
             "id": "inline-implicit-cast-key-error",
             "op": "parse",
+            "input": "{ 1.5: value }",
             "out": {
                 "ok": false,
                 "error": {

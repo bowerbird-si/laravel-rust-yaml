@@ -13,6 +13,7 @@
         {
             "id": "scalar-empty-doc",
             "op": "parse",
+            "input": "",
             "out": {
                 "ok": true,
                 "value": {
@@ -23,6 +24,7 @@
         {
             "id": "scalar-whitespace-only",
             "op": "parse",
+            "input": "   \n  \n",
             "out": {
                 "ok": true,
                 "value": {
@@ -33,6 +35,7 @@
         {
             "id": "scalar-comments-only",
             "op": "parse",
+            "input": "# only a comment\n# second line\n",
             "out": {
                 "ok": true,
                 "value": {
@@ -43,6 +46,7 @@
         {
             "id": "scalar-null-word",
             "op": "parse",
+            "input": "null",
             "out": {
                 "ok": true,
                 "value": {
@@ -53,6 +57,7 @@
         {
             "id": "scalar-null-upper",
             "op": "parse",
+            "input": "NULL",
             "out": {
                 "ok": true,
                 "value": {
@@ -63,6 +68,7 @@
         {
             "id": "scalar-null-title",
             "op": "parse",
+            "input": "Null",
             "out": {
                 "ok": true,
                 "value": {
@@ -73,6 +79,7 @@
         {
             "id": "scalar-null-tilde",
             "op": "parse",
+            "input": "~",
             "out": {
                 "ok": true,
                 "value": {
@@ -83,6 +90,7 @@
         {
             "id": "scalar-bool-true",
             "op": "parse",
+            "input": "true",
             "out": {
                 "ok": true,
                 "value": {
@@ -94,6 +102,7 @@
         {
             "id": "scalar-bool-true-upper",
             "op": "parse",
+            "input": "TRUE",
             "out": {
                 "ok": true,
                 "value": {
@@ -105,6 +114,7 @@
         {
             "id": "scalar-bool-false",
             "op": "parse",
+            "input": "false",
             "out": {
                 "ok": true,
                 "value": {
@@ -116,6 +126,7 @@
         {
             "id": "scalar-bool-false-title",
             "op": "parse",
+            "input": "False",
             "out": {
                 "ok": true,
                 "value": {
@@ -127,6 +138,7 @@
         {
             "id": "scalar-yes-no-are-strings",
             "op": "parse",
+            "input": "[yes, no, on, off, y, n]",
             "out": {
                 "ok": true,
                 "value": {
@@ -163,6 +175,7 @@
         {
             "id": "scalar-int-zero",
             "op": "parse",
+            "input": "0",
             "out": {
                 "ok": true,
                 "value": {
@@ -174,6 +187,7 @@
         {
             "id": "scalar-int-positive",
             "op": "parse",
+            "input": "42",
             "out": {
                 "ok": true,
                 "value": {
@@ -185,6 +199,7 @@
         {
             "id": "scalar-int-plus",
             "op": "parse",
+            "input": "+42",
             "out": {
                 "ok": true,
                 "value": {
@@ -196,6 +211,7 @@
         {
             "id": "scalar-int-negative",
             "op": "parse",
+            "input": "-123",
             "out": {
                 "ok": true,
                 "value": {
@@ -207,6 +223,7 @@
         {
             "id": "scalar-int-underscores",
             "op": "parse",
+            "input": "1_000_000",
             "out": {
                 "ok": true,
                 "value": {
@@ -218,6 +235,7 @@
         {
             "id": "scalar-int-leading-zero-is-string",
             "op": "parse",
+            "input": "0123",
             "out": {
                 "ok": true,
                 "value": {
@@ -229,6 +247,7 @@
         {
             "id": "scalar-int-octal",
             "op": "parse",
+            "input": "0o755",
             "out": {
                 "ok": true,
                 "value": {
@@ -240,6 +259,7 @@
         {
             "id": "scalar-int-octal-negative",
             "op": "parse",
+            "input": "-0o17",
             "out": {
                 "ok": true,
                 "value": {
@@ -251,6 +271,7 @@
         {
             "id": "scalar-int-octal-underscores",
             "op": "parse",
+            "input": "0o1_2_3",
             "out": {
                 "ok": true,
                 "value": {
@@ -262,6 +283,7 @@
         {
             "id": "scalar-int-hex",
             "op": "parse",
+            "input": "0x2a",
             "out": {
                 "ok": true,
                 "value": {
@@ -273,6 +295,7 @@
         {
             "id": "scalar-int-hex-upper",
             "op": "parse",
+            "input": "0xFF_00",
             "out": {
                 "ok": true,
                 "value": {
@@ -284,6 +307,7 @@
         {
             "id": "scalar-int-max",
             "op": "parse",
+            "input": "9223372036854775807",
             "out": {
                 "ok": true,
                 "value": {
@@ -295,6 +319,7 @@
         {
             "id": "scalar-int-min",
             "op": "parse",
+            "input": "-9223372036854775808",
             "out": {
                 "ok": true,
                 "value": {
@@ -306,6 +331,7 @@
         {
             "id": "scalar-int-overflow-string",
             "op": "parse",
+            "input": "99999999999999999999999999",
             "out": {
                 "ok": true,
                 "value": {
@@ -317,6 +343,7 @@
         {
             "id": "scalar-float-simple",
             "op": "parse",
+            "input": "3.14",
             "out": {
                 "ok": true,
                 "value": {
@@ -328,6 +355,7 @@
         {
             "id": "scalar-float-negative",
             "op": "parse",
+            "input": "-0.5",
             "out": {
                 "ok": true,
                 "value": {
@@ -339,6 +367,7 @@
         {
             "id": "scalar-float-zero-dot-zero",
             "op": "parse",
+            "input": "1.0",
             "out": {
                 "ok": true,
                 "value": {
@@ -350,6 +379,7 @@
         {
             "id": "scalar-float-scientific",
             "op": "parse",
+            "input": "1.2e+3",
             "out": {
                 "ok": true,
                 "value": {
@@ -361,6 +391,7 @@
         {
             "id": "scalar-float-scientific-neg",
             "op": "parse",
+            "input": "-2.5e-2",
             "out": {
                 "ok": true,
                 "value": {
@@ -372,6 +403,7 @@
         {
             "id": "scalar-float-underscores",
             "op": "parse",
+            "input": "1_000.25_5",
             "out": {
                 "ok": true,
                 "value": {
@@ -383,6 +415,7 @@
         {
             "id": "scalar-float-inf",
             "op": "parse",
+            "input": ".inf",
             "out": {
                 "ok": true,
                 "value": {
@@ -394,6 +427,7 @@
         {
             "id": "scalar-float-inf-title",
             "op": "parse",
+            "input": ".Inf",
             "out": {
                 "ok": true,
                 "value": {
@@ -405,6 +439,7 @@
         {
             "id": "scalar-float-neg-inf",
             "op": "parse",
+            "input": "-.inf",
             "out": {
                 "ok": true,
                 "value": {
@@ -416,6 +451,7 @@
         {
             "id": "scalar-float-nan",
             "op": "parse",
+            "input": ".nan",
             "out": {
                 "ok": true,
                 "value": {
@@ -427,6 +463,7 @@
         {
             "id": "scalar-float-nan-upper",
             "op": "parse",
+            "input": ".NAN",
             "out": {
                 "ok": true,
                 "value": {
@@ -438,6 +475,7 @@
         {
             "id": "scalar-plain-string",
             "op": "parse",
+            "input": "hello world",
             "out": {
                 "ok": true,
                 "value": {
@@ -449,6 +487,7 @@
         {
             "id": "scalar-plain-with-comment",
             "op": "parse",
+            "input": "hello world # trailing comment",
             "out": {
                 "ok": true,
                 "value": {
@@ -460,6 +499,7 @@
         {
             "id": "scalar-plain-hash-no-space",
             "op": "parse",
+            "input": "color#ff00aa",
             "out": {
                 "ok": true,
                 "value": {
@@ -471,6 +511,7 @@
         {
             "id": "scalar-single-quoted",
             "op": "parse",
+            "input": "'true'",
             "out": {
                 "ok": true,
                 "value": {
@@ -482,6 +523,7 @@
         {
             "id": "scalar-single-quoted-escaped-quote",
             "op": "parse",
+            "input": "'it''s working'",
             "out": {
                 "ok": true,
                 "value": {
@@ -493,6 +535,7 @@
         {
             "id": "scalar-single-quoted-backslash-literal",
             "op": "parse",
+            "input": "'a\\nb\\tc'",
             "out": {
                 "ok": true,
                 "value": {
@@ -504,6 +547,7 @@
         {
             "id": "scalar-double-quoted-empty",
             "op": "parse",
+            "input": "\"\"",
             "out": {
                 "ok": true,
                 "value": {
@@ -515,6 +559,7 @@
         {
             "id": "scalar-double-quoted-escapes-basic",
             "op": "parse",
+            "input": "\"\\0\\a\\b\\t\\n\\v\\f\\r\\e\\ \\\"\\/\\\\\"",
             "out": {
                 "ok": true,
                 "value": {
@@ -526,6 +571,7 @@
         {
             "id": "scalar-double-quoted-escapes-unicode-named",
             "op": "parse",
+            "input": "\"\\N\\_\\L\\P\"",
             "out": {
                 "ok": true,
                 "value": {
@@ -537,6 +583,7 @@
         {
             "id": "scalar-double-quoted-escapes-hex-u-U",
             "op": "parse",
+            "input": "\"\\x41\\u00e9\\U0001F600\"",
             "out": {
                 "ok": true,
                 "value": {
@@ -548,6 +595,7 @@
         {
             "id": "scalar-double-quoted-unknown-escape",
             "op": "parse",
+            "input": "\"\\q\"",
             "out": {
                 "ok": false,
                 "error": {
@@ -561,6 +609,7 @@
         {
             "id": "scalar-double-quoted-multiline",
             "op": "parse",
+            "input": "text: \"first line\n  second line\n\n  third paragraph\"",
             "out": {
                 "ok": true,
                 "value": {
@@ -581,6 +630,7 @@
         {
             "id": "scalar-double-quoted-backslash-line-continuation",
             "op": "parse",
+            "input": "text: \"hello \\\n  world\"",
             "out": {
                 "ok": true,
                 "value": {
@@ -601,6 +651,7 @@
         {
             "id": "scalar-single-quoted-multiline",
             "op": "parse",
+            "input": "text: 'first line\n  second line\n\n  third'",
             "out": {
                 "ok": true,
                 "value": {
@@ -621,6 +672,7 @@
         {
             "id": "scalar-unquoted-multiline-blank-unindented-error",
             "op": "parse",
+            "input": "text: first line\n  second line\n\n  third paragraph",
             "out": {
                 "ok": false,
                 "error": {
@@ -634,6 +686,7 @@
         {
             "id": "scalar-unquoted-multiline-indented",
             "op": "parse",
+            "input": "text: first line\n  second line\n  third line",
             "out": {
                 "ok": true,
                 "value": {
@@ -654,6 +707,7 @@
         {
             "id": "scalar-unquoted-multiline-blank-indented",
             "op": "parse",
+            "input": "text: first line\n  second line\n  \n  third paragraph",
             "out": {
                 "ok": true,
                 "value": {
@@ -674,6 +728,7 @@
         {
             "id": "scalar-reserved-at",
             "op": "parse",
+            "input": "@reserved",
             "out": {
                 "ok": false,
                 "error": {
@@ -687,6 +742,7 @@
         {
             "id": "scalar-reserved-backtick",
             "op": "parse",
+            "input": "`reserved",
             "out": {
                 "ok": false,
                 "error": {
@@ -700,6 +756,7 @@
         {
             "id": "scalar-reserved-percent",
             "op": "parse",
+            "input": "%reserved",
             "out": {
                 "ok": false,
                 "error": {
@@ -713,6 +770,7 @@
         {
             "id": "scalar-reserved-bang-alone",
             "op": "parse",
+            "input": "!",
             "out": {
                 "ok": false,
                 "error": {
@@ -726,6 +784,7 @@
         {
             "id": "scalar-invalid-utf8",
             "op": "parse",
+            "input_b64": "//8=",
             "out": {
                 "ok": false,
                 "error": {
