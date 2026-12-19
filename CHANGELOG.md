@@ -11,6 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Framework-free `laravel-rust-yaml-core` crate porting `symfony/yaml` v8.2.1: block and inline YAML parser, dumper, `Unescaper`, `Escaper`, `YamlDateTime`, `TaggedValue`, `ParseFlags`, `DumpFlags`, `ParserLimits`, `ConstantResolver`, `FileHeaderSchemaResolver`, `FileUri`, local-only `SchemaValidator` with YAML line locator, and `Linter` (`txt`, `json`, `github`, `gitlab`).
-- Laravel for Rust `0.3` adapter crate `laravel-rust-yaml` with `YamlConfig`, `YamlService`, `YamlServiceProvider`, and `yaml:lint` console command (`YamlLintCommand`).
+- Laravel for Rust `0.4` adapter crate `laravel-rust-yaml` with `YamlConfig`, `YamlService`, `YamlServiceProvider`, and `yaml:lint` console command (`YamlLintCommand`).
 - 235 PHP-generated conformance fixtures across 8 groups and 3 `libFuzzer` targets with committed seed corpora.
 - Package documentation under `docs/`, `docs/home.toml`, and `design/threat-model.md`.

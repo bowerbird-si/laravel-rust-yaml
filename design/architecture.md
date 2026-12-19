@@ -25,7 +25,7 @@
    - `FileHeaderSchemaResolver`, `FileUri`, `SchemaValidator` (local JSON Schema validation + YAML
      line locator).
    - Typed `#[non_exhaustive]` errors: `ParseError`, `DumpError`, `YamlError`, `SchemaError`.
-2. `crates/laravel-rust-yaml` (Laravel for Rust 0.3 adapter):
+2. `crates/laravel-rust-yaml` (Laravel for Rust 0.4 adapter):
    - Re-exports core types and functions.
    - `YamlConfig` (`LARAVEL_YAML_*` / `YAML_*` env-driven settings: default parse/dump flags, limits,
      default indentation and inline depth).
