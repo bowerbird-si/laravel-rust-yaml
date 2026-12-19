@@ -349,7 +349,7 @@ tests = [
   "conformance/cases/lint.json#lint-format-txt-errors",
   "crates/laravel-rust-yaml/tests/adapter.rs::yaml_lint_command_handles_stdin_files_formats_and_schemas",
 ]
-reason = "The JSON report, the GitHub annotations and the exit codes are PHP's, except that PHP escapes non-ASCII characters in JSON as \\uXXXX. The text report keeps PHP's wording but not SymfonyStyle's console blocks, and a GitLab fingerprint is a 64-bit FNV-1a hash where PHP's is XXH3."
+reason = "The JSON report, the GitHub annotations and the exit codes are PHP's, except that PHP escapes non-ASCII characters in JSON as \\uXXXX. The text report keeps PHP's wording but not SymfonyStyle's console blocks, and a GitLab fingerprint is a 64-bit FNV-1a hash where PHP's is XXH3. A directory's files are reported sorted by file name; PHP reports them in the order the filesystem lists them, which differs between machines."
 
 [[ability]]
 id = "schema.header_resolver"

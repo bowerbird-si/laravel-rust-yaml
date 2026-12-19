@@ -130,7 +130,7 @@
             "out": {
                 "ok": true,
                 "exit_code": 1,
-                "stdout": "[\n    {\n        \"file\": \"./bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    },\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/ok.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/broken.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Malformed inline YAML string at line 2.\"\n    }\n]\n",
+                "stdout": "[\n    {\n        \"file\": \"./bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    },\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/broken.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Malformed inline YAML string at line 2.\"\n    },\n    {\n        \"file\": \"./nested/ok.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
                 "stderr": "",
                 "json": [
                     {
