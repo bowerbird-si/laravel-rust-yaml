@@ -9,16 +9,16 @@ Install `laravel-rust-yaml`, parse and dump your first YAML document, and regist
 
 ## Install
 
-Add the adapter crate from Git while the package is in pre-release:
+Add the adapter crate from crates.io:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-yaml laravel-rust-yaml
+cargo add laravel-rust-yaml
 ```
 
 For framework-free usage, add the core crate instead:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-yaml laravel-rust-yaml-core
+cargo add laravel-rust-yaml-core
 ```
 
 ## Parse and dump a YAML string

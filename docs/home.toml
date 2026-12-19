@@ -1,6 +1,6 @@
 tagline = "Rust port of symfony/yaml: YAML parser, dumper, and linter with bounded alias expansion and nesting limits."
-lead = "Parses and dumps block and inline YAML, anchors, merge keys, custom and built-in tags, multiline scalars, and ISO-8601 dates with full symfony/yaml 8.2.1 parity. Enforces bounded alias expansion, nesting depth, node counts, and local-only JSON Schema linting without instantiating PHP objects. Verified against 235 PHP-generated fixtures."
-install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-yaml laravel-rust-yaml"
+lead = "Parses and dumps block and inline YAML, anchors, merge keys, custom and built-in tags, multiline scalars, and ISO-8601 dates the way symfony/yaml 8.2.1 does. Enforces bounded alias expansion, nesting depth, node counts, and local-only JSON Schema linting without instantiating PHP objects. Verified against 317 PHP-generated fixtures."
+install = "cargo add laravel-rust-yaml"
 
 [[feature]]
 title = "Block and inline YAML parser and dumper"

@@ -1,4 +1,4 @@
-//! Conformance test runner executing all 235 PHP-generated fixtures against
+//! Conformance test runner executing all 317 PHP-generated fixtures against
 //! `laravel-rust-yaml-core`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
