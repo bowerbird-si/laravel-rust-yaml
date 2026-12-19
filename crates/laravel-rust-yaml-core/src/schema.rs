@@ -5,9 +5,10 @@
 //! `Symfony\Component\Yaml\Schema\*` in `symfony/yaml` v8.2.1 (`MIT`,
 //! commit `2b59d67f959434da4d8bccd575d0d8eab5ffa74c`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use serde_json::Value as JsonValue;
 
@@ -16,8 +17,100 @@ use crate::value::YamlValue;
 
 /// Maximum schema file size in bytes (`4 MiB`).
 const MAX_SCHEMA_BYTES: u64 = 4 * 1024 * 1024;
-/// Maximum schema validation recursion depth.
-const MAX_SCHEMA_DEPTH: usize = 64;
+/// Maximum depth of nested schema checks. A schema file cannot nest deeper than 127 levels, so a
+/// longer chain only comes from `$ref` hops and stacked `anyOf`, `oneOf`, `allOf` and `not`. A deeper
+/// check fails closed instead of being reported as valid. Each level needs about 10 KiB of stack in
+/// a debug build and 2 KiB in release.
+const MAX_SCHEMA_DEPTH: usize = 128;
+/// Maximum number of schema checks for one document. A schema that multiplies its checks through
+/// `anyOf`, `oneOf`, `allOf` or `$ref` stops here and the document is reported as invalid.
+const MAX_VALIDATION_STEPS: usize = 1_000_000;
+/// Maximum number of violations reported for one document, the most PHP's validator returns.
+const MAX_VIOLATIONS: usize = 100;
+/// Longest quoted value in a violation message.
+const MAX_QUOTED_VALUE: usize = 200;
+/// Maximum total size of the schema documents loaded through `$ref` for one validation (`64 MiB`).
+const MAX_LOADED_SCHEMA_BYTES: u64 = 64 * 1024 * 1024;
+
+/// State carried through the validation of one document: the `$ref` targets being followed, the
+/// reference documents loaded so far, and the work done.
+struct RefChain<'a> {
+    /// The schema as the caller named it, for error messages.
+    display_schema: &'a str,
+    /// The `$ref` targets on the stack, each as `base file::reference`; one that is already listed closes a cycle.
+    active: HashSet<String>,
+    /// Documents loaded through `$ref`, by canonical path, so each file is read and parsed once.
+    documents: HashMap<PathBuf, Rc<JsonValue>>,
+    /// Total size of the documents in `documents`.
+    loaded_bytes: u64,
+    /// Schema checks made so far.
+    steps: usize,
+}
+
+impl<'a> RefChain<'a> {
+    fn new(display_schema: &'a str) -> Self {
+        Self {
+            display_schema,
+            active: HashSet::new(),
+            documents: HashMap::new(),
+            loaded_bytes: 0,
+            steps: 0,
+        }
+    }
+
+    /// Starts following a `$ref` target. Returns `false` when it is already being followed.
+    fn insert(&mut self, ref_key: String) -> bool {
+        self.active.insert(ref_key)
+    }
+
+    /// Stops following a `$ref` target.
+    fn remove(&mut self, ref_key: &str) {
+        self.active.remove(ref_key);
+    }
+
+    /// Charges one schema check, and fails closed when a schema has multiplied its checks past the budget.
+    fn tick(&mut self) -> Result<(), SchemaError> {
+        self.steps += 1;
+        if self.steps > MAX_VALIDATION_STEPS {
+            return Err(SchemaError::InvalidSchema {
+                schema: self.display_schema.to_owned(),
+                detail: format!("Maximum number of schema checks ({MAX_VALIDATION_STEPS}) exceeded."),
+            });
+        }
+        Ok(())
+    }
+
+    /// Returns the document a `$ref` points to, loading it the first time it is needed.
+    fn document(&mut self, path: &Path) -> Result<Rc<JsonValue>, SchemaError> {
+        if let Some(document) = self.documents.get(path) {
+            return Ok(Rc::clone(document));
+        }
+        let size = fs::metadata(path).map_or(0, |meta| meta.len());
+        if self.loaded_bytes.saturating_add(size) > MAX_LOADED_SCHEMA_BYTES {
+            return Err(SchemaError::InvalidSchema {
+                schema: self.display_schema.to_owned(),
+                detail: format!(
+                    "The schema documents loaded through \"$ref\" exceed {MAX_LOADED_SCHEMA_BYTES} bytes in total."
+                ),
+            });
+        }
+        let document = Rc::new(load_local_json_schema(path, self.display_schema)?);
+        self.loaded_bytes += size;
+        self.documents.insert(path.to_path_buf(), Rc::clone(&document));
+        Ok(document)
+    }
+}
+
+/// Quotes a schema value for a violation message, shortened when it is long.
+fn quoted(value: &JsonValue) -> String {
+    let text = value.to_string();
+    if text.chars().count() <= MAX_QUOTED_VALUE {
+        return text;
+    }
+    let mut shortened: String = text.chars().take(MAX_QUOTED_VALUE).collect();
+    shortened.push_str("...");
+    shortened
+}
 
 /// Special schema value indicating that a YAML file explicitly opts out of schema validation.
 ///
@@ -304,11 +397,8 @@ fn hex_val(b: u8) -> Option<u8> {
 }
 
 fn strip_ascii_prefix_ignore_case<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
-    if s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix) {
-        Some(&s[prefix.len()..])
-    } else {
-        None
-    }
+    let head = s.get(..prefix.len())?;
+    head.eq_ignore_ascii_case(prefix).then(|| &s[prefix.len()..])
 }
 
 /// A single JSON Schema validation violation mapped back to a YAML line number.
@@ -397,7 +487,7 @@ impl SchemaValidator {
         };
 
         let mut raw_errors: Vec<(String, String)> = Vec::new();
-        let mut active_refs = HashSet::new();
+        let mut active_refs = RefChain::new(schema);
         validate_node(
             &json_data,
             target_schema,
@@ -410,6 +500,9 @@ impl SchemaValidator {
             &mut raw_errors,
         )?;
 
+        // The document's lines are split once: locating a violation must not copy the content again.
+        let mut lines: Vec<String> =
+            content.map_or_else(Vec::new, |c| c.split('\n').map(str::to_owned).collect());
         let mut violations: Vec<SchemaViolation> = raw_errors
             .into_iter()
             .map(|(pointer, msg)| {
@@ -419,7 +512,11 @@ impl SchemaValidator {
                 } else {
                     format!("{}: {msg}", property.replace('/', "."))
                 };
-                let line = content.map_or(0, |c| locate_line(c, &pointer));
+                let line = if content.is_some() {
+                    locate_line_in(&mut lines, &pointer)
+                } else {
+                    0
+                };
                 SchemaViolation {
                     message: formatted,
                     line,
@@ -497,10 +594,18 @@ fn validate_node(
     display_schema: &str,
     pointer: &str,
     depth: usize,
-    active_refs: &mut HashSet<String>,
+    active_refs: &mut RefChain<'_>,
     errors: &mut Vec<(String, String)>,
 ) -> Result<(), SchemaError> {
+    active_refs.tick()?;
     if depth > MAX_SCHEMA_DEPTH {
+        return Err(SchemaError::InvalidSchema {
+            schema: display_schema.to_owned(),
+            detail: format!("Maximum schema validation depth of {MAX_SCHEMA_DEPTH} exceeded."),
+        });
+    }
+    // Enough violations are reported: a linter stops here instead of walking the rest of the document.
+    if errors.len() >= MAX_VIOLATIONS {
         return Ok(());
     }
 
@@ -566,7 +671,7 @@ fn validate_node(
     {
         errors.push((
             pointer.to_owned(),
-            format!("The data must match constant value {expected}."),
+            format!("The data must match constant value {}.", quoted(expected)),
         ));
     }
 
@@ -852,7 +957,7 @@ fn resolve_and_validate_ref(
     display_schema: &str,
     pointer: &str,
     depth: usize,
-    active_refs: &mut HashSet<String>,
+    active_refs: &mut RefChain<'_>,
     errors: &mut Vec<(String, String)>,
 ) -> Result<(), SchemaError> {
     if let Some(frag) = ref_str.strip_prefix('#') {
@@ -921,7 +1026,7 @@ fn resolve_and_validate_ref(
         schema: display_schema.to_owned(),
         reference: ref_str.to_owned(),
     })?;
-    let ref_doc = load_local_json_schema(&canonical, display_schema)?;
+    let ref_doc = active_refs.document(&canonical)?;
     let target = if frag.is_empty() {
         &ref_doc
     } else {
@@ -1010,6 +1115,23 @@ fn format_expected_types(val: &JsonValue) -> String {
 /// Mirrors PHP's `Symfony\Component\Yaml\Schema\SchemaValidator::locateLine()`.
 #[must_use]
 pub fn locate_line(content: &str, pointer: &str) -> usize {
+    let mut lines: Vec<String> = content.split('\n').map(str::to_owned).collect();
+    locate_line_in(&mut lines, pointer)
+}
+
+/// Locates the line of a JSON Pointer in lines split from the content, and leaves the lines as it
+/// found them.
+fn locate_line_in(lines: &mut [String], pointer: &str) -> usize {
+    // The lines a sequence dash was blanked out on, with the position of the dash.
+    let mut blanked: Vec<(usize, usize)> = Vec::new();
+    let located = locate_line_with(lines, pointer, &mut blanked);
+    for (line_number, dash_pos) in blanked {
+        lines[line_number].replace_range(dash_pos..dash_pos + 1, "-");
+    }
+    located
+}
+
+fn locate_line_with(lines: &mut [String], pointer: &str, blanked: &mut Vec<(usize, usize)>) -> usize {
     let segments: Vec<String> = pointer
         .trim_matches('/')
         .split('/')
@@ -1017,7 +1139,6 @@ pub fn locate_line(content: &str, pointer: &str) -> usize {
         .map(|s| s.replace("~1", "/").replace("~0", "~"))
         .collect();
 
-    let mut lines: Vec<String> = content.split('\n').map(str::to_owned).collect();
     let mut line = 0usize;
     let mut start = 0usize;
     let mut end = lines.len();
@@ -1028,12 +1149,12 @@ pub fn locate_line(content: &str, pointer: &str) -> usize {
             segment
                 .parse::<usize>()
                 .ok()
-                .and_then(|idx| locate_item(&mut lines, idx, start, end, indent))
+                .and_then(|idx| locate_item(lines, idx, start, end, indent, blanked))
         } else {
             None
         };
         if located.is_none() {
-            located = locate_key(&lines, segment, start, end, indent);
+            located = locate_key(lines, segment, start, end, indent);
         }
         let Some((l, s, e, ind)) = located else {
             break;
@@ -1074,6 +1195,7 @@ fn locate_item(
     start: usize,
     end: usize,
     indent: isize,
+    blanked: &mut Vec<(usize, usize)>,
 ) -> Option<(usize, usize, usize, isize)> {
     let mut item_indent: Option<isize> = None;
     let mut found = 0usize;
@@ -1093,8 +1215,11 @@ fn locate_item(
             continue;
         }
         let children_end = end_of_node(lines, i + 1, end, line_indent, false);
+        // Blank out the dash so a key written on the item line ("- name: a") is seen as a child of
+        // the item, indented past it.
         if let Some(dash_pos) = lines[i].find('-') {
             lines[i].replace_range(dash_pos..dash_pos + 1, " ");
+            blanked.push((i, dash_pos));
         }
         return Some((i + 1, i, children_end, line_indent));
     }

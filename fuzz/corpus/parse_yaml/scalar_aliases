@@ -1,0 +1,3 @@
+a: &x "scalar alias"
+b: *x
+c: *x

@@ -22,17 +22,9 @@ pub fn requires_double_quoting(value: &str) -> bool {
 /// PHP equivalent: `Escaper::escapeWithDoubleQuotes()`.
 #[must_use]
 pub fn escape_with_double_quotes(value: &str) -> String {
-    // Note: PHP's `str_replace(ESCAPEES, ESCAPED, $value)` replaces `\` -> `\\`, then `\\` -> `\"`?
-    // Wait: let's match PHP's exact Escaper::escapeWithDoubleQuotes output carefully!
-    // In PHP `Escaper::ESCAPE`:
-    //   '\\' -> '\\\\', then '\\\\' -> '\\"', then '\\"' -> '\\\\' ... NO!
-    // Let's check: in PHP Escaper:
-    //   step 1: '\\' => '\\\\'
-    //   step 2: '\\\\' => '\\"'  <-- Wait: why did Symfony write ESCAPEES like that?!
-    //   step 3: '\\"' => '\\\\'  <-- Step 2 turns every `\\` into `\"`, and step 3 turns every `\"` into `\\`!
-    //   step 4: '"' => '\\"'     <-- Then every `"` becomes `\"`!
-    // Result: `\` -> `\\` and `"` -> `\"`! (Unless original had `\"`, which became `\\"` -> `\"` -> `\\"` -> `\\\"`!)
-    // Let's replicate exact single-pass escaping: `\` -> `\\`, `"` -> `\"`, plus control chars.
+    // Same output as PHP's four leading `str_replace()` pairs (`\` becomes `\\`, `\\` becomes `\"`,
+    // `\"` becomes `\\`, `"` becomes `\"`): applied in that order, each backslash and each double
+    // quote ends up escaped once.
     let mut out = String::with_capacity(value.len() + 2);
     out.push('"');
     for ch in value.chars() {

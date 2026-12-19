@@ -1191,9 +1191,9 @@ pub(crate) fn evaluate_scalar(
                 state.parsed_filename.clone(),
             ));
         };
-        let cloned = ref_val.clone();
-        state.count_alias(ref_name, &cloned, state.parsed_line_number + 1, None)?;
-        return Ok(cloned);
+        // Count the alias before its value is copied, so a copy past the byte limit is never made.
+        state.count_alias(ref_name, ref_val, state.parsed_line_number + 1, None)?;
+        return Ok(ref_val.clone());
     }
 
     let lower = scalar.to_ascii_lowercase();
@@ -1309,20 +1309,12 @@ fn evaluate_bang_scalar(
     }
     if scalar.starts_with("!php/object") {
         if flags.contains(ParseFlags::OBJECT) {
-            if scalar.len() <= 12 {
-                return Err(ParseError::new(
-                    ParseErrorKind::Syntax,
-                    "Missing value for tag \"!php/object\".",
-                    state.parsed_line_number + 1,
-                    Some(scalar.to_owned()),
-                    state.parsed_filename.clone(),
-                ));
-            }
+            let payload = php_tag_payload(scalar, "!php/object", 12, 12, state)?;
             let mut i = 0;
             let mut q = false;
             let mut empty_refs = HashMap::new();
             let serialized = parse_scalar(
-                &scalar[12..],
+                payload,
                 ParseFlags::NONE,
                 None,
                 &mut i,
@@ -1370,20 +1362,12 @@ fn evaluate_bang_scalar(
     }
     if scalar.starts_with("!php/const") {
         if flags.contains(ParseFlags::CONSTANT) {
-            if scalar.len() <= 11 {
-                return Err(ParseError::new(
-                    ParseErrorKind::Syntax,
-                    "Missing value for tag \"!php/const\".",
-                    state.parsed_line_number + 1,
-                    Some(scalar.to_owned()),
-                    state.parsed_filename.clone(),
-                ));
-            }
+            let payload = php_tag_payload(scalar, "!php/const", 11, 11, state)?;
             let mut i = 0;
             let mut q = false;
             let mut empty_refs = HashMap::new();
             let const_val = parse_scalar(
-                &scalar[11..],
+                payload,
                 ParseFlags::NONE,
                 None,
                 &mut i,
@@ -1433,20 +1417,12 @@ fn evaluate_bang_scalar(
     }
     if scalar.starts_with("!php/enum") {
         if flags.contains(ParseFlags::CONSTANT) {
-            if scalar.len() <= 11 {
-                return Err(ParseError::new(
-                    ParseErrorKind::Syntax,
-                    "Missing value for tag \"!php/enum\".",
-                    state.parsed_line_number + 1,
-                    Some(scalar.to_owned()),
-                    state.parsed_filename.clone(),
-                ));
-            }
+            let payload = php_tag_payload(scalar, "!php/enum", 11, 10, state)?;
             let mut i = 0;
             let mut q = false;
             let mut empty_refs = HashMap::new();
             let enum_val = parse_scalar(
-                &scalar[10..],
+                payload,
                 ParseFlags::NONE,
                 None,
                 &mut i,
@@ -1563,6 +1539,34 @@ fn evaluate_bang_scalar(
         Some(scalar.to_owned()),
         state.parsed_filename.clone(),
     ))
+}
+
+/// Returns the text after a `!php/object`, `!php/const` or `!php/enum` tag.
+///
+/// PHP equivalent: `substr($scalar, $offset)` behind its `isset($scalar[$min_length])` check, where
+/// `$min_length` is the shortest input that still has a value. A character that straddles the byte
+/// offset leaves no complete text, and PHP's byte string could never name a constant, an enum or a
+/// serialized object, so the tag is reported as missing its value.
+fn php_tag_payload<'a>(
+    scalar: &'a str,
+    tag: &str,
+    min_length: usize,
+    offset: usize,
+    state: &ParserState<'_>,
+) -> Result<&'a str, ParseError> {
+    let missing = || {
+        ParseError::new(
+            ParseErrorKind::Syntax,
+            format!("Missing value for tag \"{tag}\"."),
+            state.parsed_line_number + 1,
+            Some(scalar.to_owned()),
+            state.parsed_filename.clone(),
+        )
+    };
+    if scalar.len() <= min_length {
+        return Err(missing());
+    }
+    scalar.get(offset..).ok_or_else(missing)
 }
 
 /// Evaluates a built-in tag applied to a block scalar value.

@@ -24,6 +24,9 @@ impl ConfigError {
 /// let config = YamlConfig::default();
 /// config.validate()?;
 /// assert_eq!(config.max_nesting_level, 128);
+/// assert_eq!(config.max_nested_bytes, 128 * 1024 * 1024);
+/// assert_eq!(config.max_aliased_bytes, 64 * 1024 * 1024);
+/// assert_eq!(config.parser_limits().max_aliased_bytes, 64 * 1024 * 1024);
 /// # Ok::<(), laravel_rust_yaml::ConfigError>(())
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Section)]
@@ -47,6 +50,15 @@ pub struct YamlConfig {
     /// Maximum input size in bytes (`YAML_MAX_INPUT_BYTES`, default `16777216` / 16 MiB).
     #[env(with = read_max_input_bytes, default = ParserLimits::DEFAULT_MAX_INPUT_BYTES)]
     pub max_input_bytes: usize,
+    /// Maximum total size of the nested block texts the parser builds while descending into
+    /// nested collections, each line counting as 64 bytes (`YAML_MAX_NESTED_BYTES`, default
+    /// `134217728` / 128 MiB).
+    #[env(with = read_max_nested_bytes, default = ParserLimits::DEFAULT_MAX_NESTED_BYTES)]
+    pub max_nested_bytes: usize,
+    /// Maximum total size of the values copied when aliases are resolved (`YAML_MAX_ALIASED_BYTES`,
+    /// default `67108864` / 64 MiB).
+    #[env(with = read_max_aliased_bytes, default = ParserLimits::DEFAULT_MAX_ALIASED_BYTES)]
+    pub max_aliased_bytes: usize,
     /// Default indentation width in spaces when dumping (`YAML_DUMP_INDENT`, default `4`).
     #[env(with = read_default_indent, default = 4)]
     pub default_indent: i32,
@@ -77,7 +89,8 @@ impl YamlConfig {
     /// # Errors
     ///
     /// Returns [`ConfigError`] when any environment override was malformed, `max_nesting_level` is
-    /// `0`, `max_nodes` is `0`, `max_input_bytes` is `0`, or `default_indent < 1`.
+    /// `0`, `max_nodes`, `max_input_bytes`, `max_nested_bytes` or `max_aliased_bytes` is `0`, or
+    /// `default_indent < 1`.
     pub fn validate(&self) -> Result<(), ConfigError> {
         if let Some(ref err) = self.env_error {
             return Err(err.clone());
@@ -90,6 +103,12 @@ impl YamlConfig {
         }
         if self.max_input_bytes < 1 {
             return Err(ConfigError::new("YAML_MAX_INPUT_BYTES must be greater than 0."));
+        }
+        if self.max_nested_bytes < 1 {
+            return Err(ConfigError::new("YAML_MAX_NESTED_BYTES must be greater than 0."));
+        }
+        if self.max_aliased_bytes < 1 {
+            return Err(ConfigError::new("YAML_MAX_ALIASED_BYTES must be greater than 0."));
         }
         if self.default_indent < 1 {
             return Err(ConfigError::new("YAML_DUMP_INDENT must be greater than 0."));
@@ -106,6 +125,8 @@ impl YamlConfig {
             .with_max_aliased_nodes(self.max_aliased_nodes)
             .with_max_nodes(self.max_nodes)
             .with_max_input_bytes(self.max_input_bytes)
+            .with_max_nested_bytes(self.max_nested_bytes)
+            .with_max_aliased_bytes(self.max_aliased_bytes)
     }
 
     /// Builds the default [`ParseFlags`] configured on this section.
@@ -148,6 +169,14 @@ fn read_max_input_bytes(env: &Env) -> Option<usize> {
     env.get::<usize>("YAML_MAX_INPUT_BYTES")
 }
 
+fn read_max_nested_bytes(env: &Env) -> Option<usize> {
+    env.get::<usize>("YAML_MAX_NESTED_BYTES")
+}
+
+fn read_max_aliased_bytes(env: &Env) -> Option<usize> {
+    env.get::<usize>("YAML_MAX_ALIASED_BYTES")
+}
+
 fn read_default_indent(env: &Env) -> Option<i32> {
     env.get::<i32>("YAML_DUMP_INDENT")
 }
@@ -163,6 +192,8 @@ fn read_env_error(env: &Env) -> Option<ConfigError> {
         "YAML_MAX_ALIASED_NODES",
         "YAML_MAX_NODES",
         "YAML_MAX_INPUT_BYTES",
+        "YAML_MAX_NESTED_BYTES",
+        "YAML_MAX_ALIASED_BYTES",
     ] {
         if let Some(raw) = env.get::<String>(key)
             && !raw.is_empty()

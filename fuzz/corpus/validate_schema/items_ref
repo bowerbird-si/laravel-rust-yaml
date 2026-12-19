@@ -1,0 +1,4 @@
+{"type":"array","items":{"$ref":"#/$defs/r"},"$defs":{"r":{"type":"integer"}}}
+items:
+  - 1
+  - two

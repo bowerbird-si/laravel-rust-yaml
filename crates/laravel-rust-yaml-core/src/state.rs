@@ -18,7 +18,9 @@ pub(crate) struct ParserState<'a> {
     pub(crate) aliases_enabled: bool,
     pub(crate) max_aliased_node_count: usize,
     pub(crate) aliased_node_count: usize,
+    pub(crate) aliased_byte_count: usize,
     pub(crate) node_count: usize,
+    pub(crate) nested_byte_count: usize,
     pub(crate) anchor_node_counts: HashMap<String, usize>,
     pub(crate) parsed_line_number: i64,
     pub(crate) parsed_filename: Option<String>,
@@ -42,7 +44,9 @@ impl<'a> ParserState<'a> {
             aliases_enabled,
             max_aliased_node_count,
             aliased_node_count: 0,
+            aliased_byte_count: 0,
             node_count: 0,
+            nested_byte_count: 0,
             anchor_node_counts: HashMap::new(),
             parsed_line_number: -1,
             parsed_filename,
@@ -98,6 +102,38 @@ impl<'a> ParserState<'a> {
         Ok(())
     }
 
+    /// Charges a nested block against [`ParserLimits::max_nested_bytes`], before the parser splits it
+    /// into lines and descends into it.
+    pub(crate) fn add_nested_block(
+        &mut self,
+        bytes: usize,
+        lines: usize,
+        line: i64,
+        snippet: Option<String>,
+    ) -> Result<(), ParseError> {
+        self.nested_byte_count = self
+            .nested_byte_count
+            .saturating_add(bytes.saturating_add(lines.saturating_mul(ParserLimits::NESTED_LINE_WEIGHT)));
+        if self.nested_byte_count > self.limits.max_nested_bytes {
+            return Err(ParseError::new(
+                ParseErrorKind::MaxNestedBytesExceeded,
+                format!(
+                    "Maximum number of nested block bytes ({}) exceeded. Raise `ParserLimits::max_nested_bytes` to parse a larger or more deeply nested document.",
+                    self.limits.max_nested_bytes
+                ),
+                line,
+                snippet,
+                self.parsed_filename.clone(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Counts an alias before its value is copied, and checks every alias limit.
+    ///
+    /// PHP equivalent: `ParserState::countAlias()`. PHP does not bound the memory an alias expands
+    /// to: its arrays are copied only when modified. Here the copy is charged against
+    /// [`ParserLimits::max_aliased_bytes`], for scalars as well as for collections.
     pub(crate) fn count_alias(
         &mut self,
         name: &str,
@@ -120,8 +156,9 @@ impl<'a> ParserState<'a> {
             other => other,
         };
 
+        // PHP leaves aliases to scalars uncounted; the copy is still charged to the byte limit.
         if !inner.is_collection() {
-            return Ok(());
+            return self.add_aliased_bytes(ref_value, line, snippet);
         }
 
         self.collection_alias_count = self.collection_alias_count.saturating_add(1);
@@ -153,8 +190,30 @@ impl<'a> ParserState<'a> {
             ));
         }
 
-        self.add_nodes(node_count, line, snippet)?;
+        // The alias is about to be copied whole, tag included.
+        self.add_aliased_bytes(ref_value, line, snippet.clone())?;
+        self.add_nodes(node_count, line, snippet)
+    }
 
+    fn add_aliased_bytes(
+        &mut self,
+        value: &YamlValue,
+        line: i64,
+        snippet: Option<String>,
+    ) -> Result<(), ParseError> {
+        self.aliased_byte_count = self.aliased_byte_count.saturating_add(value.approx_bytes());
+        if self.aliased_byte_count > self.limits.max_aliased_bytes {
+            return Err(ParseError::new(
+                ParseErrorKind::MaxAliasedBytesExceeded,
+                format!(
+                    "Maximum number of bytes expanded by aliases ({}) exceeded. Raise `ParserLimits::max_aliased_bytes` to resolve more or larger aliases.",
+                    self.limits.max_aliased_bytes
+                ),
+                line,
+                snippet,
+                self.parsed_filename.clone(),
+            ));
+        }
         Ok(())
     }
 }

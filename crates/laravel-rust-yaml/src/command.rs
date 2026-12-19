@@ -2,8 +2,6 @@
 //!
 //! PHP equivalent: `Symfony\Component\Yaml\Command\LintCommand` (`lint:yaml`).
 
-use std::io::Read as _;
-
 use laravel::console::{Console, clap, command};
 use laravel::container::Inject;
 use laravel_rust_yaml_core::{LintFormat, LintOptions, LintReport, YamlError};
@@ -95,19 +93,12 @@ impl YamlLintCommand {
         let linter = service.linter(opts);
 
         let report = if self.filenames.len() == 1 && self.filenames[0] == "-" {
-            let content = match stdin_override {
-                Some(s) => s.to_owned(),
-                None => {
-                    let mut buf = String::new();
-                    std::io::stdin()
-                        .read_to_string(&mut buf)
-                        .map_err(|e| YamlError::Io(e.to_string()))?;
-                    buf
-                }
+            // Standard input is read up to the parser's input limit plus one byte, never whole.
+            let linted = match stdin_override {
+                Some(content) => linter.lint_str(content, None)?,
+                None => linter.lint_reader(std::io::stdin().lock(), None)?,
             };
-            LintReport {
-                files: vec![linter.lint_str(&content, None)?],
-            }
+            LintReport { files: vec![linted] }
         } else if self.filenames.is_empty() {
             return Err(YamlError::Io(
                 "Please provide a filename or pipe file content to STDIN.".to_owned(),

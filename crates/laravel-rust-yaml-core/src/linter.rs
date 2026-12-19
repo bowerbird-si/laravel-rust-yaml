@@ -5,6 +5,7 @@
 
 use std::collections::HashSet;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -12,7 +13,7 @@ use serde::Serialize;
 use crate::error::YamlError;
 use crate::flags::ParseFlags;
 use crate::limits::ParserLimits;
-use crate::parser::Parser;
+use crate::parser::{Parser, oversized_input_stream};
 use crate::schema::{FileHeaderSchemaResolver, SCHEMA_NONE, SchemaValidator};
 
 /// Output format supported by [`Linter::format_report`].
@@ -320,12 +321,41 @@ impl Linter {
         }
     }
 
+    /// Lints YAML read from `reader`, such as standard input.
+    ///
+    /// PHP equivalent: `file_get_contents()` followed by `LintCommand::validate()` in `lint:yaml`.
+    /// At most one byte more than [`ParserLimits::max_input_bytes`] is read: a larger input is
+    /// reported as invalid without being loaded, and so is input that is not UTF-8.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`YamlError`] if [`LintOptions`] are invalid or the reader fails.
+    pub fn lint_reader(&self, reader: impl Read, file: Option<&str>) -> Result<FileLintResult, YamlError> {
+        self.options.validate()?;
+        let limit = self.options.limits.max_input_bytes;
+        let mut bytes = Vec::new();
+        reader
+            .take(limit as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| YamlError::Io(e.to_string()))?;
+        if bytes.len() > limit {
+            return Ok(self.not_parsed(file, oversized_input_stream(limit, None).to_string()));
+        }
+        match String::from_utf8(bytes) {
+            Ok(content) => self.lint_str(&content, file),
+            Err(_) => Ok(self.not_parsed(
+                file,
+                "The YAML value does not appear to be valid UTF-8.".to_owned(),
+            )),
+        }
+    }
+
     /// Lints one or more file or directory paths (recursively finding `*.yml` and `*.yaml` files
     /// inside directories, skipping any path in `options.excludes`).
     ///
     /// # Errors
     ///
-    /// Returns [`YamlError::Io`] if any supplied path does not exist or cannot be read.
+    /// Returns [`YamlError::Io`] if any supplied path does not exist or cannot be opened.
     pub fn lint_paths<P: AsRef<Path>>(&self, paths: &[P]) -> Result<LintReport, YamlError> {
         self.options.validate()?;
         let excludes: HashSet<&str> = self.options.excludes.iter().map(String::as_str).collect();
@@ -345,14 +375,27 @@ impl Linter {
                 if excludes.contains(display.as_str()) {
                     continue;
                 }
-                let content = fs::read_to_string(&file).map_err(|_| {
+                let handle = fs::File::open(&file).map_err(|_| {
                     YamlError::Io(format!("File or directory \"{display}\" is not readable."))
                 })?;
-                results.push(self.lint_str(&content, Some(&display))?);
+                results.push(self.lint_reader(handle, Some(&display))?);
             }
         }
 
         Ok(LintReport { files: results })
+    }
+
+    /// The result for input that was rejected before it reached the parser. PHP's `lint:yaml`
+    /// reports a `ParseException` without a line the same way: as an invalid file at line `-1`.
+    fn not_parsed(&self, file: Option<&str>, message: String) -> FileLintResult {
+        FileLintResult {
+            file: file.map(str::to_owned),
+            line: Some(-1),
+            valid: false,
+            message: Some(message),
+            schema: None,
+            unavailable_schema: None,
+        }
     }
 
     /// Formats a [`LintReport`] in the requested [`LintFormat`].

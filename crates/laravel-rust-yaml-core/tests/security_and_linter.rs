@@ -4,6 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::fs;
+use std::time::Instant;
 
 use laravel_rust_yaml_core::{
     ConstantResolver, DumpError, DumpFlags, FileUri, LintFormat, LintOptions, Linter, ParseErrorKind,
@@ -11,6 +12,73 @@ use laravel_rust_yaml_core::{
     locate_line,
 };
 use tempfile::TempDir;
+
+/// A document nested `levels` deep under mappings, whose innermost value is `inner`.
+fn deeply_nested(levels: usize, inner: &str) -> String {
+    let mut doc = String::new();
+    for level in 0..levels {
+        for _ in 0..level {
+            doc.push(' ');
+        }
+        doc.push_str("k:\n");
+    }
+    for _ in 0..levels {
+        doc.push(' ');
+    }
+    doc.push_str("- ");
+    doc.push_str(inner);
+    doc.push('\n');
+    doc
+}
+
+/// A block-style list nested `levels` deep, whose innermost item is `inner`.
+fn nested_block_list(levels: usize, inner: &str) -> String {
+    let mut yaml = String::new();
+    for _ in 0..levels.saturating_sub(1) {
+        for _ in 0..yaml.lines().count() * 2 {
+            yaml.push(' ');
+        }
+        yaml.push_str("-\n");
+    }
+    for _ in 0..(levels - 1) * 2 {
+        yaml.push(' ');
+    }
+    yaml.push_str("- ");
+    yaml.push_str(inner);
+    yaml.push('\n');
+    yaml
+}
+
+/// A schema whose `items` nest `levels` deep and end in `leaf`.
+fn nested_items_schema(levels: usize, leaf: &str) -> String {
+    let mut schema = String::new();
+    for _ in 0..levels {
+        schema.push_str("{\"type\":\"array\",\"items\":");
+    }
+    schema.push_str(leaf);
+    for _ in 0..levels {
+        schema.push('}');
+    }
+    schema
+}
+
+/// Runs `f` on a thread with a large stack. A debug build needs about 30 KiB of stack per level of
+/// nested YAML, and test threads have 2 MiB.
+fn on_large_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    std::thread::Builder::new()
+        .stack_size(64 * 1024 * 1024)
+        .spawn(f)
+        .expect("spawn a thread with a large stack")
+        .join()
+        .expect("the thread must not panic")
+}
+
+/// Writes a schema file and returns its path.
+fn schema_path(dir: &TempDir, name: &str, content: &str) -> String {
+    let path = dir.path().join(name);
+    fs::write(&path, content).expect("write schema");
+    path.to_str().expect("utf-8 path").to_owned()
+}
 
 #[test]
 fn parse_file_reads_valid_yaml_and_reports_missing_file() {
@@ -285,4 +353,272 @@ fn linter_checks_directories_excludes_tags_schemas_and_formats() {
         .format_report(&ok_report, LintFormat::Txt)
         .expect("ok txt");
     assert!(ok_txt.contains("All 2 YAML files contain valid syntax and conform to the schema."));
+}
+
+#[test]
+fn php_tags_after_a_split_character_report_a_missing_value() {
+    // PHP reads the text after these tags at a byte offset; a character split by that offset is not text.
+    for (input, flags, tag) in [
+        ("{!php/consté: 1}", ParseFlags::CONSTANT, "!php/const"),
+        ("{!php/enumée: 1}", ParseFlags::CONSTANT, "!php/enum"),
+        ("{!php/objecté: 1}", ParseFlags::OBJECT, "!php/object"),
+    ] {
+        let err = Yaml::parse(input, flags).expect_err("a character split by the tag offset");
+        assert_eq!(err.kind(), ParseErrorKind::Syntax, "{input}");
+        assert_eq!(
+            err.raw_message(),
+            format!("Missing value for tag \"{tag}\"."),
+            "{input}"
+        );
+    }
+
+    // PHP's own shortest inputs keep their errors.
+    let err = Yaml::parse("!php/enum x", ParseFlags::CONSTANT).expect_err("short enum value");
+    assert_eq!(err.raw_message(), "Missing value for tag \"!php/enum\".");
+    let err = Yaml::parse("{!php/const X: 1}", ParseFlags::CONSTANT).expect_err("unknown constant");
+    assert_eq!(err.raw_message(), "The constant \"X\" is not defined.");
+}
+
+#[test]
+fn file_uri_compares_its_prefix_without_slicing_inside_a_character() {
+    assert_eq!(FileUri::to_path("fil€:schema.json"), None);
+    assert_eq!(FileUri::to_path("fié:/schema.json"), None);
+    assert_eq!(
+        FileUri::to_path("FILE:///tmp/a.json").as_deref(),
+        Some("/tmp/a.json")
+    );
+}
+
+#[test]
+fn nested_blocks_and_alias_copies_are_bounded_in_bytes() {
+    on_large_stack(nested_blocks_and_alias_copies_are_bounded_in_bytes_on_a_large_stack);
+}
+
+fn nested_blocks_and_alias_copies_are_bounded_in_bytes_on_a_large_stack() {
+    // Nested blocks: each costs its bytes plus 64 per line it is split into.
+    // "b: 1\n" is 6 bytes and 2 lines: 134.
+    let parser = Parser::with_limits(ParserLimits::new().with_max_nested_bytes(134)).expect("valid limits");
+    let parsed = parser
+        .parse("a:\n  b: 1\n", ParseFlags::NONE)
+        .expect("one small block");
+    assert_eq!(parsed.as_mapping().expect("mapping").len(), 1);
+    let err = parser
+        .parse("a:\n  b:\n    c: 1\n", ParseFlags::NONE)
+        .expect_err("204 for the outer block, then 133 more");
+    assert_eq!(err.kind(), ParseErrorKind::MaxNestedBytesExceeded);
+    for zeroed in [
+        ParserLimits::new().with_max_nested_bytes(0),
+        ParserLimits::new().with_max_aliased_bytes(0),
+    ] {
+        assert_eq!(
+            zeroed.validate().expect_err("zero budget").kind(),
+            ParseErrorKind::InvalidArgument
+        );
+    }
+
+    // The defaults take a document with a 100 KiB scalar nested 127 levels deep...
+    let doc = deeply_nested(127, &format!("\"{}\"", "x".repeat(100 * 1024)));
+    Yaml::parse(&doc, ParseFlags::NONE).expect("12 MiB of nested blocks fit the default budget");
+
+    // ...and stop one whose nested blocks add up past the budget, after a few levels.
+    let parser = Parser::with_limits(ParserLimits::new().with_max_nested_bytes(16 * 1024 * 1024))
+        .expect("valid limits");
+    let doc = deeply_nested(127, &format!("\"{}\"", "x".repeat(4 * 1024 * 1024)));
+    let err = parser
+        .parse(&doc, ParseFlags::NONE)
+        .expect_err("4 MiB nested 127 times");
+    assert_eq!(err.kind(), ParseErrorKind::MaxNestedBytesExceeded);
+
+    // Aliases: every copy is charged, of a collection or of a scalar.
+    let scalar = "x".repeat(70_000);
+    let parser =
+        Parser::with_limits(ParserLimits::new().with_max_aliased_bytes(100_000)).expect("valid limits");
+    parser
+        .parse(&format!("a: &x [\"{scalar}\"]\nb: *x\n"), ParseFlags::NONE)
+        .expect("one copy of a 70 KB collection fits");
+    let err = parser
+        .parse(&format!("a: &x [\"{scalar}\"]\nb: *x\nc: *x\n"), ParseFlags::NONE)
+        .expect_err("two copies of a 70 KB collection");
+    assert_eq!(err.kind(), ParseErrorKind::MaxAliasedBytesExceeded);
+    parser
+        .parse(&format!("a: &x \"{scalar}\"\nb: *x\n"), ParseFlags::NONE)
+        .expect("one copy of a 70 KB scalar fits");
+    let err = parser
+        .parse(&format!("a: &x \"{scalar}\"\nb: *x\nc: *x\n"), ParseFlags::NONE)
+        .expect_err("two copies of a 70 KB scalar");
+    assert_eq!(err.kind(), ParseErrorKind::MaxAliasedBytesExceeded);
+}
+
+#[test]
+fn schema_validator_reports_deep_violations_and_fails_closed_past_its_limits() {
+    on_large_stack(schema_validator_limits_on_a_large_stack);
+}
+
+fn schema_validator_limits_on_a_large_stack() {
+    let dir = TempDir::new().expect("tempdir");
+    let validator = SchemaValidator::new();
+
+    // Deeper than the former cut-off at 64: the violation is reported.
+    let schema = schema_path(
+        &dir,
+        "items.json",
+        &nested_items_schema(70, "{\"type\":\"integer\",\"minimum\":5}"),
+    );
+    let yaml = nested_block_list(70, "1");
+    let data = Yaml::parse(&yaml, ParseFlags::NONE).expect("parse 70 levels");
+    let violations = validator.validate(&data, &schema, Some(&yaml)).expect("validate");
+    assert_eq!(violations.len(), 1);
+    assert!(
+        violations[0]
+            .message
+            .ends_with("Number must be greater than or equal to 5."),
+        "{}",
+        violations[0].message
+    );
+    assert_eq!(violations[0].line, 70);
+
+    // A `$ref` chain is followed when it is long...
+    let data = Yaml::parse("a: 1", ParseFlags::NONE).expect("parse");
+    let chain = |hops: usize| {
+        let mut chain = String::from("{\"$defs\": {\"n0\": {\"type\": \"integer\"}");
+        for index in 1..=hops {
+            chain.push_str(&format!(
+                ", \"n{index}\": {{\"$ref\": \"#/$defs/n{}\"}}",
+                index - 1
+            ));
+        }
+        chain.push_str(&format!("}}, \"$ref\": \"#/$defs/n{hops}\"}}"));
+        chain
+    };
+    let schema = schema_path(&dir, "chain-100.json", &chain(100));
+    let violations = validator.validate(&data, &schema, None).expect("validate");
+    assert_eq!(violations.len(), 1);
+
+    // ...and one past the depth limit makes the document invalid instead of valid.
+    let schema = schema_path(&dir, "chain-600.json", &chain(600));
+    let err = validator.validate(&data, &schema, None).expect_err("too deep");
+    assert!(matches!(err, SchemaError::InvalidSchema { .. }));
+    assert!(
+        err.to_string()
+            .contains("Maximum schema validation depth of 128 exceeded."),
+        "{err}"
+    );
+
+    // A schema that doubles its checks at each level stops at the budget.
+    let mut doubling = String::from("{\"$defs\": {\"n0\": {\"type\": \"string\"}");
+    for index in 1..=24 {
+        doubling.push_str(&format!(
+            ", \"n{index}\": {{\"anyOf\": [{{\"$ref\": \"#/$defs/n{}\"}}, {{\"$ref\": \"#/$defs/n{}\"}}]}}",
+            index - 1,
+            index - 1
+        ));
+    }
+    doubling.push_str("}, \"$ref\": \"#/$defs/n24\"}");
+    let schema = schema_path(&dir, "doubling.json", &doubling);
+    let start = Instant::now();
+    let err = validator
+        .validate(&data, &schema, None)
+        .expect_err("budget spent");
+    assert!(matches!(err, SchemaError::InvalidSchema { .. }));
+    assert!(
+        err.to_string()
+            .contains("Maximum number of schema checks (1000000) exceeded."),
+        "{err}"
+    );
+    assert!(start.elapsed().as_secs_f64() < 30.0);
+
+    // At most 100 violations are reported, as in PHP.
+    let schema = schema_path(
+        &dir,
+        "list.json",
+        "{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}",
+    );
+    let yaml = "- text\n".repeat(500);
+    let data = Yaml::parse(&yaml, ParseFlags::OBJECT_FOR_MAP).expect("parse");
+    let violations = validator.validate(&data, &schema, Some(&yaml)).expect("validate");
+    assert_eq!(violations.len(), 100);
+    assert_eq!(violations[0].line, 1);
+    assert_eq!(violations[99].line, 100);
+}
+
+#[test]
+fn schema_validator_reads_each_referenced_document_once() {
+    let dir = TempDir::new().expect("tempdir");
+    // 3 MiB of definitions next to the rule every list item is checked against.
+    let mut definitions = String::from("{\"padding\": [");
+    for index in 0..40_000 {
+        if index > 0 {
+            definitions.push(',');
+        }
+        definitions.push_str(&format!(
+            "\"padding-value-{index}-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+        ));
+    }
+    definitions.push_str("], \"rule\": {\"type\": \"integer\"}}");
+    schema_path(&dir, "defs.json", &definitions);
+    let schema = schema_path(
+        &dir,
+        "main.json",
+        "{\"type\":\"object\",\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"$ref\":\"defs.json#/rule\"}}}}",
+    );
+    let yaml = "items:\n".to_owned() + &"  - 1\n".repeat(5_000);
+    let data = Yaml::parse(&yaml, ParseFlags::OBJECT_FOR_MAP).expect("parse");
+
+    let start = Instant::now();
+    let violations = SchemaValidator::new()
+        .validate(&data, &schema, Some(&yaml))
+        .expect("validate");
+    assert!(violations.is_empty());
+    // Parsing the definitions again for every item took minutes.
+    assert!(start.elapsed().as_secs_f64() < 30.0, "{:.1?}", start.elapsed());
+}
+
+#[test]
+fn linter_reads_no_more_than_its_input_limit() {
+    let dir = TempDir::new().expect("tempdir");
+    fs::write(dir.path().join("big.yaml"), format!("a: {}", "x".repeat(200))).expect("write");
+    fs::write(dir.path().join("bytes.yaml"), [0xff, 0xfe, b'\n']).expect("write");
+    fs::write(dir.path().join("fine.yaml"), "ok: true\n").expect("write");
+
+    let mut options = LintOptions::default();
+    options.limits = ParserLimits::new().with_max_input_bytes(64);
+    let linter = Linter::new(options);
+    let report = linter.lint_paths(&[dir.path()]).expect("lint");
+    let linted = |name: &str| {
+        report
+            .files
+            .iter()
+            .find(|info| info.file.as_deref().is_some_and(|file| file.ends_with(name)))
+            .expect(name)
+    };
+
+    // A file past the limit is reported, not loaded; the run goes on.
+    assert!(!linted("big.yaml").valid);
+    assert_eq!(
+        linted("big.yaml").message.as_deref(),
+        Some("YAML input size exceeds maximum allowed limit of 64 bytes.")
+    );
+    assert_eq!(linted("big.yaml").line, Some(-1));
+
+    // A file that is not UTF-8 is reported as invalid, as in PHP, instead of ending the run.
+    assert!(!linted("bytes.yaml").valid);
+    assert_eq!(
+        linted("bytes.yaml").message.as_deref(),
+        Some("The YAML value does not appear to be valid UTF-8.")
+    );
+    assert!(linted("fine.yaml").valid);
+
+    // A stream stops at the limit too.
+    let result = linter
+        .lint_reader(std::io::Cursor::new("y".repeat(65)), None)
+        .expect("lint a stream");
+    assert!(!result.valid);
+    assert_eq!(
+        result.message.as_deref(),
+        Some("YAML input size exceeds maximum allowed limit of 64 bytes.")
+    );
+    let result = linter
+        .lint_reader(std::io::Cursor::new("ok: true\n".to_owned()), None)
+        .expect("lint a stream");
+    assert!(result.valid);
 }

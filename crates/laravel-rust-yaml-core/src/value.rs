@@ -193,6 +193,21 @@ impl YamlMapping {
     pub fn iter(&self) -> impl Iterator<Item = (&YamlKey, &YamlValue)> {
         self.entries.iter()
     }
+
+    /// See [`YamlValue::approx_bytes`].
+    pub(crate) fn approx_bytes(&self) -> usize {
+        const NODE: usize = 32;
+        self.entries
+            .iter()
+            .map(|(key, value)| {
+                let key_bytes = match key {
+                    YamlKey::Int(_) => 20,
+                    YamlKey::String(text) => text.len(),
+                };
+                NODE + key_bytes + value.approx_bytes()
+            })
+            .sum()
+    }
 }
 
 impl IntoIterator for YamlMapping {
@@ -407,6 +422,20 @@ impl YamlValue {
         match self {
             Self::Tagged(t) => Some(t),
             _ => None,
+        }
+    }
+
+    /// Estimates the heap memory a clone of this value needs: the text of every node, and 32 bytes
+    /// for every node and entry.
+    pub(crate) fn approx_bytes(&self) -> usize {
+        const NODE: usize = 32;
+        match self {
+            Self::Null | Self::Bool(_) | Self::Int(_) | Self::Float(_) | Self::DateTime(_) => NODE,
+            Self::String(s) | Self::Opaque(s) => NODE + s.len(),
+            Self::Binary(b) => NODE + b.len(),
+            Self::Sequence(items) => items.iter().map(Self::approx_bytes).sum(),
+            Self::Mapping(map) => map.approx_bytes(),
+            Self::Tagged(tagged) => NODE + tagged.tag().len() + tagged.value().approx_bytes(),
         }
     }
 

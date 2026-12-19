@@ -31,3 +31,10 @@ path = "fuzz_targets/resolve_schema_header.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "validate_schema"
+path = "fuzz_targets/validate_schema.rs"
+test = false
+doc = false
+bench = false

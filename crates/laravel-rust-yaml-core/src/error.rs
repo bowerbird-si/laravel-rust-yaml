@@ -32,6 +32,10 @@ pub enum ParseErrorKind {
     MaxAliasesExceeded,
     /// Cumulative nodes expanded by collection aliases exceeded `max_aliased_nodes`.
     MaxAliasedNodesExceeded,
+    /// More bytes were copied for aliases than [`crate::ParserLimits::max_aliased_bytes`] allows.
+    MaxAliasedBytesExceeded,
+    /// Nested blocks added up to more than [`crate::ParserLimits::max_nested_bytes`] allows.
+    MaxNestedBytesExceeded,
     /// Total parsed nodes exceeded `max_nodes`.
     MaxNodesExceeded,
     /// Input byte length exceeded `max_input_bytes`.

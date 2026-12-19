@@ -163,14 +163,8 @@ impl Parser {
         };
 
         if metadata.len() > self.limits.max_input_bytes as u64 {
-            return Err(ParseError::new(
-                ParseErrorKind::MaxInputBytesExceeded,
-                format!(
-                    "YAML input size exceeds maximum allowed limit of {} bytes.",
-                    self.limits.max_input_bytes
-                ),
-                -1,
-                None,
+            return Err(oversized_input_stream(
+                self.limits.max_input_bytes,
                 Some(display_name),
             ));
         }
@@ -206,15 +200,9 @@ impl Parser {
     ) -> Result<YamlValue, ParseError> {
         self.limits.validate()?;
         if value.len() > self.limits.max_input_bytes {
-            return Err(ParseError::new(
-                ParseErrorKind::MaxInputBytesExceeded,
-                format!(
-                    "YAML input size ({} bytes) exceeds maximum allowed limit of {} bytes.",
-                    value.len(),
-                    self.limits.max_input_bytes
-                ),
-                -1,
-                None,
+            return Err(oversized_input(
+                value.len(),
+                self.limits.max_input_bytes,
                 filename,
             ));
         }
@@ -231,6 +219,28 @@ impl Parser {
         let mut frame = BlockParser::new(0, None, Vec::new(), Vec::new());
         frame.do_parse(value, flags, &mut refs, &mut state)
     }
+}
+
+/// The error for input of `len` bytes, which is past the limit.
+pub(crate) fn oversized_input(len: usize, limit: usize, filename: Option<String>) -> ParseError {
+    ParseError::new(
+        ParseErrorKind::MaxInputBytesExceeded,
+        format!("YAML input size ({len} bytes) exceeds maximum allowed limit of {limit} bytes."),
+        -1,
+        None,
+        filename,
+    )
+}
+
+/// The error for a file or stream that has more than `limit` bytes and was not read past the limit.
+pub(crate) fn oversized_input_stream(limit: usize, filename: Option<String>) -> ParseError {
+    ParseError::new(
+        ParseErrorKind::MaxInputBytesExceeded,
+        format!("YAML input size exceeds maximum allowed limit of {limit} bytes."),
+        -1,
+        None,
+        filename,
+    )
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -556,7 +566,7 @@ impl BlockParser {
                         && let Some(after_star) = v.strip_prefix('*')
                     {
                         let ref_name = inline::strip_inline_comment(trim_end_php(after_star));
-                        let Some(ref_val) = refs.get(ref_name).cloned() else {
+                        let Some(ref_val) = refs.get(ref_name) else {
                             if let Some(pos) = self.refs_being_parsed.iter().position(|r| r == ref_name) {
                                 let mut cycle: Vec<&str> =
                                     self.refs_being_parsed[pos..].iter().map(String::as_str).collect();
@@ -583,13 +593,14 @@ impl BlockParser {
 
                         state.count_alias(
                             ref_name,
-                            &ref_val,
+                            ref_val,
                             self.real_current_line_nb() + 1,
                             Some(self.current_line.clone()),
                         )?;
 
+                        // The merge copies the entries; that copy is what the byte limit measures.
                         match ref_val {
-                            YamlValue::Mapping(m) => map_data.merge_missing(&m),
+                            YamlValue::Mapping(m) => map_data.merge_missing(m),
                             YamlValue::Sequence(s) if s.is_empty() => {}
                             _ => {
                                 return Err(ParseError::new(
@@ -994,7 +1005,11 @@ impl BlockParser {
         refs: &mut HashMap<String, YamlValue>,
         state: &mut ParserState<'_>,
     ) -> Result<YamlValue, ParseError> {
-        state.enter_nesting_level((offset + 1) as i64, Some(self.current_line.clone()))?;
+        let line = (offset + 1) as i64;
+        let snippet = Some(self.current_line.clone());
+        state.enter_nesting_level(line, snippet.clone())?;
+        // Charge the block, as many lines as it splits into, before it is descended into.
+        state.add_nested_block(yaml.len(), yaml.split('\n').count(), line, snippet)?;
         let mut child = BlockParser::new(
             offset,
             self.total_number_of_lines,
@@ -1141,7 +1156,7 @@ impl BlockParser {
     ) -> Result<YamlValue, ParseError> {
         if let Some(after_star) = raw_value.strip_prefix('*') {
             let ref_name = inline::strip_inline_comment(after_star);
-            let Some(ref_val) = refs.get(ref_name).cloned() else {
+            let Some(ref_val) = refs.get(ref_name) else {
                 if let Some(pos) = self.refs_being_parsed.iter().position(|r| r == ref_name) {
                     let mut cycle: Vec<&str> =
                         self.refs_being_parsed[pos..].iter().map(String::as_str).collect();
@@ -1168,11 +1183,11 @@ impl BlockParser {
 
             state.count_alias(
                 ref_name,
-                &ref_val,
+                ref_val,
                 self.real_current_line_nb() + 1,
                 Some(self.current_line.clone()),
             )?;
-            return Ok(ref_val);
+            return Ok(ref_val.clone());
         }
 
         if let Some(header) = parse_block_scalar_header(raw_value) {
