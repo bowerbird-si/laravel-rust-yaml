@@ -2,8 +2,8 @@
 # `kit upgrade` updates [kit]; the rest is yours. Reference: the kit's README.
 
 [kit]
-version = "0.3.27"
-commit = "63894dadada265804e8eafbf568500f4962ae773"
+version = "0.3.30"
+commit = "76e89d55b07f316fc365fad081830e300c1763b3"
 
 [package]
 name = "laravel-rust-yaml"

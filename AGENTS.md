@@ -2,7 +2,7 @@
 
 YAML parser, dumper, and linter with bounded alias expansion and nesting limits.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/63894dadada265804e8eafbf568500f4962ae773/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/76e89d55b07f316fc365fad081830e300c1763b3/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 
