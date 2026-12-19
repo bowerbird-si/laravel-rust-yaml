@@ -5,6 +5,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "opis/json-schema": "^2.6",
+        "symfony/console": "^8.2",
         "symfony/yaml": "v8.2.1"
     },
     "config": {

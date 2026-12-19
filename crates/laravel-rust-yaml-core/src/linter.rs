@@ -350,6 +350,29 @@ impl Linter {
         }
     }
 
+    /// Lints what a `lint:yaml` invocation names: files, directories, or `-` for `stdin`.
+    ///
+    /// PHP equivalent: the `filename` argument of `LintCommand::execute()`, including its error
+    /// for an empty argument list.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`YamlError::Io`] when `filenames` is empty, a path does not exist or cannot be
+    /// opened, or the options are invalid.
+    pub fn lint_arguments(&self, filenames: &[String], stdin: impl Read) -> Result<LintReport, YamlError> {
+        if filenames.len() == 1 && filenames[0] == "-" {
+            return Ok(LintReport {
+                files: vec![self.lint_reader(stdin, None)?],
+            });
+        }
+        if filenames.is_empty() {
+            return Err(YamlError::Io(
+                "Please provide a filename or pipe file content to STDIN.".to_owned(),
+            ));
+        }
+        self.lint_paths(filenames)
+    }
+
     /// Lints one or more file or directory paths (recursively finding `*.yml` and `*.yaml` files
     /// inside directories, skipping any path in `options.excludes`).
     ///
@@ -407,7 +430,7 @@ impl Linter {
         match format {
             LintFormat::Txt => Ok(self.format_txt(report, false)),
             LintFormat::Github => Ok(self.format_txt(report, true)),
-            LintFormat::Json => format_json(report),
+            LintFormat::Json => format_json(report, self.options.check_schema),
             LintFormat::Gitlab => format_gitlab(report),
         }
     }
@@ -442,7 +465,7 @@ impl Linter {
                     let file = info.file.as_deref().unwrap_or("php://stdin");
                     let line = info.line.unwrap_or(0);
                     out.push_str(&format!(
-                        "::error file={},line={}::{}\n",
+                        "::error file={},line={},col=0::{}\n",
                         escape_github_property(file),
                         line,
                         escape_github_data(msg)
@@ -505,7 +528,9 @@ impl Linter {
     }
 }
 
-fn format_json(report: &LintReport) -> Result<String, YamlError> {
+/// PHP equivalent: `LintCommand::displayJson()`. A file that passed the schema check names the schema it
+/// was checked against, as `null` when it had none.
+fn format_json(report: &LintReport, schema_checked: bool) -> Result<String, YamlError> {
     #[derive(Serialize)]
     struct JsonRow {
         file: String,
@@ -515,7 +540,7 @@ fn format_json(report: &LintReport) -> Result<String, YamlError> {
         #[serde(skip_serializing_if = "Option::is_none")]
         message: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        schema: Option<String>,
+        schema: Option<Option<String>>,
     }
 
     let rows: Vec<JsonRow> = report
@@ -534,14 +559,25 @@ fn format_json(report: &LintReport) -> Result<String, YamlError> {
                 line: f.line,
                 valid: f.valid,
                 message,
-                schema: f.schema.clone(),
+                schema: if f.valid && schema_checked {
+                    Some(f.schema.clone())
+                } else {
+                    f.schema.clone().map(Some)
+                },
             }
         })
         .collect();
 
-    serde_json::to_string_pretty(&rows)
-        .map(|s| format!("{s}\n"))
-        .map_err(|e| YamlError::Io(e.to_string()))
+    // PHP indents JSON by four spaces.
+    let mut bytes = Vec::new();
+    let mut serializer = serde_json::Serializer::with_formatter(
+        &mut bytes,
+        serde_json::ser::PrettyFormatter::with_indent(b"    "),
+    );
+    rows.serialize(&mut serializer)
+        .map_err(|e| YamlError::Io(e.to_string()))?;
+    bytes.push(b'\n');
+    String::from_utf8(bytes).map_err(|e| YamlError::Io(e.to_string()))
 }
 
 fn format_gitlab(report: &LintReport) -> Result<String, YamlError> {

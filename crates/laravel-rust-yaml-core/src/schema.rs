@@ -27,8 +27,6 @@ const MAX_SCHEMA_DEPTH: usize = 128;
 const MAX_VALIDATION_STEPS: usize = 1_000_000;
 /// Maximum number of violations reported for one document, the most PHP's validator returns.
 const MAX_VIOLATIONS: usize = 100;
-/// Longest quoted value in a violation message.
-const MAX_QUOTED_VALUE: usize = 200;
 /// Maximum total size of the schema documents loaded through `$ref` for one validation (`64 MiB`).
 const MAX_LOADED_SCHEMA_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -99,17 +97,6 @@ impl<'a> RefChain<'a> {
         self.documents.insert(path.to_path_buf(), Rc::clone(&document));
         Ok(document)
     }
-}
-
-/// Quotes a schema value for a violation message, shortened when it is long.
-fn quoted(value: &JsonValue) -> String {
-    let text = value.to_string();
-    if text.chars().count() <= MAX_QUOTED_VALUE {
-        return text;
-    }
-    let mut shortened: String = text.chars().take(MAX_QUOTED_VALUE).collect();
-    shortened.push_str("...");
-    shortened
 }
 
 /// Special schema value indicating that a YAML file explicitly opts out of schema validation.
@@ -474,26 +461,32 @@ impl SchemaValidator {
             return Err(SchemaError::RemoteSchemaUnsupported(schema.to_owned()));
         }
 
+        // PHP equivalent: a local file without a fragment is named by the "file:" URI of its real path
+        // in every error, as the validator PHP delegates to resolves references against that URI.
+        let named = schema_display_name(schema);
+
         let json_data = data.to_json_value(schema)?;
-        let (schema_path, fragment) = resolve_schema_entry_point(schema)?;
-        let root_doc = load_local_json_schema(&schema_path, schema)?;
+        let (schema_path, fragment) = resolve_schema_entry_point(schema, &named)?;
+        let root_doc = load_local_json_schema(&schema_path, &named)?;
         let target_schema = if fragment.is_empty() {
             &root_doc
         } else {
-            resolve_json_pointer(&root_doc, &fragment).ok_or_else(|| SchemaError::UnresolvedReference {
-                schema: schema.to_owned(),
-                reference: format!("#{fragment}"),
-            })?
+            decode_pointer(&fragment)
+                .and_then(|pointer| resolve_json_pointer(&root_doc, &pointer))
+                .ok_or_else(|| SchemaError::InvalidSchema {
+                    schema: schema.to_owned(),
+                    detail: format!("Schema not found: {schema}"),
+                })?
         };
 
         let mut raw_errors: Vec<(String, String)> = Vec::new();
-        let mut active_refs = RefChain::new(schema);
+        let mut active_refs = RefChain::new(&named);
         validate_node(
             &json_data,
             target_schema,
             &root_doc,
             &schema_path,
-            schema,
+            &named,
             "",
             0,
             &mut active_refs,
@@ -503,7 +496,7 @@ impl SchemaValidator {
         // The document's lines are split once: locating a violation must not copy the content again.
         let mut lines: Vec<String> =
             content.map_or_else(Vec::new, |c| c.split('\n').map(str::to_owned).collect());
-        let mut violations: Vec<SchemaViolation> = raw_errors
+        let violations: Vec<SchemaViolation> = raw_errors
             .into_iter()
             .map(|(pointer, msg)| {
                 let property = pointer.trim_matches('/');
@@ -523,12 +516,37 @@ impl SchemaValidator {
                 }
             })
             .collect();
-        violations.sort_by(|a, b| a.line.cmp(&b.line).then_with(|| a.message.cmp(&b.message)));
+        // PHP reports violations in the order its validator finds them, not by line.
         Ok(violations)
     }
 }
 
-fn resolve_schema_entry_point(schema: &str) -> Result<(PathBuf, String), SchemaError> {
+/// The name a schema is reported under in errors.
+///
+/// PHP equivalent: `SchemaValidator::validate()` hands a local schema without a fragment to its validator as
+/// `FileUri::fromPath(realpath($schema))`; any other schema keeps the name the caller gave it.
+fn schema_display_name(schema: &str) -> String {
+    if schema.starts_with("file:") || schema.contains(['\0', '#']) {
+        return schema.to_owned();
+    }
+    fs::canonicalize(schema)
+        .map(|path| FileUri::from_path(&path.to_string_lossy()))
+        .unwrap_or_else(|_| schema.to_owned())
+}
+
+/// The error for a schema that cannot be loaded, in PHP's validator's words.
+fn schema_not_found(named: &str) -> SchemaError {
+    SchemaError::InvalidSchema {
+        schema: named.to_owned(),
+        detail: if named.contains('#') {
+            format!("Schema not found: {named}")
+        } else {
+            format!("Schema not found: {named}#")
+        },
+    }
+}
+
+fn resolve_schema_entry_point(schema: &str, named: &str) -> Result<(PathBuf, String), SchemaError> {
     if schema.contains('\0') {
         return Err(SchemaError::InvalidSchema {
             schema: schema.to_owned(),
@@ -550,39 +568,30 @@ fn resolve_schema_entry_point(schema: &str) -> Result<(PathBuf, String), SchemaE
         base.to_owned()
     };
 
-    let canonical = fs::canonicalize(&local_path).map_err(|e| SchemaError::InvalidSchema {
-        schema: schema.to_owned(),
-        detail: e.to_string(),
-    })?;
+    let canonical = fs::canonicalize(&local_path).map_err(|_| schema_not_found(named))?;
 
     Ok((canonical, fragment))
 }
 
-fn load_local_json_schema(path: &Path, display_schema: &str) -> Result<JsonValue, SchemaError> {
-    let meta = fs::metadata(path).map_err(|e| SchemaError::InvalidSchema {
-        schema: display_schema.to_owned(),
-        detail: e.to_string(),
-    })?;
+/// Loads a local schema document.
+///
+/// PHP equivalent: the validator PHP delegates to reports a schema that is missing, that is not a file or
+/// that is not JSON as not found.
+fn load_local_json_schema(path: &Path, named: &str) -> Result<JsonValue, SchemaError> {
+    let not_found = || schema_not_found(named);
+    let meta = fs::metadata(path).map_err(|_| not_found())?;
     if !meta.is_file() {
-        return Err(SchemaError::InvalidSchema {
-            schema: display_schema.to_owned(),
-            detail: "Schema path is not a regular file.".to_owned(),
-        });
+        return Err(not_found());
     }
+    // The size limit is the port's own.
     if meta.len() > MAX_SCHEMA_BYTES {
         return Err(SchemaError::InvalidSchema {
-            schema: display_schema.to_owned(),
+            schema: named.to_owned(),
             detail: format!("Schema exceeds maximum size of {MAX_SCHEMA_BYTES} bytes."),
         });
     }
-    let text = fs::read_to_string(path).map_err(|e| SchemaError::InvalidSchema {
-        schema: display_schema.to_owned(),
-        detail: e.to_string(),
-    })?;
-    serde_json::from_str(&text).map_err(|e| SchemaError::InvalidSchema {
-        schema: display_schema.to_owned(),
-        detail: e.to_string(),
-    })
+    let text = fs::read_to_string(path).map_err(|_| not_found())?;
+    serde_json::from_str(&text).map_err(|_| not_found())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -612,7 +621,7 @@ fn validate_node(
     match schema {
         JsonValue::Bool(true) => return Ok(()),
         JsonValue::Bool(false) => {
-            errors.push((pointer.to_owned(), "Value is not allowed by schema.".to_owned()));
+            errors.push((pointer.to_owned(), "Data not allowed".to_owned()));
             return Ok(());
         }
         JsonValue::Object(_) => {}
@@ -665,13 +674,16 @@ fn validate_node(
         }
     }
 
+    // The messages are those of the validator PHP delegates to, `opis/json-schema`, and its keyword
+    // order decides in which order violations are reported.
+
     // const
     if let Some(expected) = obj.get("const")
         && data != expected
     {
         errors.push((
             pointer.to_owned(),
-            format!("The data must match constant value {}.", quoted(expected)),
+            "The data must match the const value".to_owned(),
         ));
     }
 
@@ -681,7 +693,7 @@ fn validate_node(
     {
         errors.push((
             pointer.to_owned(),
-            "The data should match one item from enum.".to_owned(),
+            "The data should match one item from enum".to_owned(),
         ));
     }
 
@@ -693,7 +705,7 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Minimum string length is {min_len}, found {char_len}."),
+                format!("Minimum string length is {min_len}, found {char_len}"),
             ));
         }
         if let Some(max_len) = obj.get("maxLength").and_then(JsonValue::as_u64)
@@ -701,7 +713,7 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Maximum string length is {max_len}, found {char_len}."),
+                format!("Maximum string length is {max_len}, found {char_len}"),
             ));
         }
     }
@@ -713,7 +725,10 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Number must be greater than or equal to {min}."),
+                format!(
+                    "Number must be greater than or equal to {}",
+                    php_number(&obj["minimum"])
+                ),
             ));
         }
         if let Some(max) = obj.get("maximum").and_then(JsonValue::as_f64)
@@ -721,7 +736,10 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Number must be lower than or equal to {max}."),
+                format!(
+                    "Number must be lower than or equal to {}",
+                    php_number(&obj["maximum"])
+                ),
             ));
         }
         if let Some(ex_min) = obj.get("exclusiveMinimum").and_then(JsonValue::as_f64)
@@ -729,7 +747,10 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Number must be strictly greater than {ex_min}."),
+                format!(
+                    "Number must be greater than {}",
+                    php_number(&obj["exclusiveMinimum"])
+                ),
             ));
         }
         if let Some(ex_max) = obj.get("exclusiveMaximum").and_then(JsonValue::as_f64)
@@ -737,29 +758,25 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Number must be strictly lower than {ex_max}."),
+                format!(
+                    "Number must be lower than {}",
+                    php_number(&obj["exclusiveMaximum"])
+                ),
             ));
         }
     }
 
     // Object keywords
     if let JsonValue::Object(map) = data {
-        if let Some(JsonValue::Array(req)) = obj.get("required") {
-            for r in req.iter().filter_map(JsonValue::as_str) {
-                if !map.contains_key(r) {
-                    errors.push((
-                        pointer.to_owned(),
-                        format!("The required properties ({r}) are missing."),
-                    ));
-                }
-            }
-        }
         if let Some(min_p) = obj.get("minProperties").and_then(JsonValue::as_u64)
             && (map.len() as u64) < min_p
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Minimum object properties count is {min_p}."),
+                format!(
+                    "Object must have at least {min_p} properties, {} found",
+                    map.len()
+                ),
             ));
         }
         if let Some(max_p) = obj.get("maxProperties").and_then(JsonValue::as_u64)
@@ -767,37 +784,33 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Maximum object properties count is {max_p}."),
+                format!("Object must have at most {max_p} properties, {} found", map.len()),
             ));
         }
+        if let Some(JsonValue::Array(required)) = obj.get("required") {
+            let missing: Vec<&str> = required
+                .iter()
+                .filter_map(JsonValue::as_str)
+                .filter(|name| !map.contains_key(*name))
+                .collect();
+            if !missing.is_empty() {
+                errors.push((
+                    pointer.to_owned(),
+                    format!("The required properties ({}) are missing", missing.join(", ")),
+                ));
+            }
+        }
 
+        // Declared properties in the order the schema lists them, then every other property.
         let props = obj.get("properties").and_then(JsonValue::as_object);
         let additional = obj.get("additionalProperties");
-
-        for (k, v) in map {
-            let child_ptr = append_pointer(pointer, k);
-            if let Some(prop_schema) = props.and_then(|p| p.get(k)) {
-                validate_node(
-                    v,
-                    prop_schema,
-                    root_doc,
-                    base_file,
-                    display_schema,
-                    &child_ptr,
-                    depth + 1,
-                    active_refs,
-                    errors,
-                )?;
-            } else if let Some(add_schema) = additional {
-                if add_schema == &JsonValue::Bool(false) {
-                    errors.push((
-                        child_ptr,
-                        format!("Additional object properties are not allowed: {k}."),
-                    ));
-                } else {
+        if let Some(props) = props {
+            for (key, prop_schema) in props {
+                if let Some(value) = map.get(key) {
+                    let child_ptr = append_pointer(pointer, key);
                     validate_node(
-                        v,
-                        add_schema,
+                        value,
+                        prop_schema,
                         root_doc,
                         base_file,
                         display_schema,
@@ -809,6 +822,41 @@ fn validate_node(
                 }
             }
         }
+        let extra: Vec<(&String, &JsonValue)> = map
+            .iter()
+            .filter(|(key, _)| !props.is_some_and(|declared| declared.contains_key(key.as_str())))
+            .collect();
+        if !extra.is_empty() {
+            match additional {
+                Some(JsonValue::Bool(false)) => {
+                    let names: Vec<&str> = extra.iter().map(|(key, _)| key.as_str()).collect();
+                    errors.push((
+                        pointer.to_owned(),
+                        format!(
+                            "Additional object properties are not allowed: {}",
+                            names.join(", ")
+                        ),
+                    ));
+                }
+                Some(add_schema) if add_schema != &JsonValue::Bool(true) => {
+                    for (key, value) in extra {
+                        let child_ptr = append_pointer(pointer, key);
+                        validate_node(
+                            value,
+                            add_schema,
+                            root_doc,
+                            base_file,
+                            display_schema,
+                            &child_ptr,
+                            depth + 1,
+                            active_refs,
+                            errors,
+                        )?;
+                    }
+                }
+                _ => {}
+            }
+        }
     }
 
     // Array keywords
@@ -818,7 +866,7 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Array should have at least {min_i} items."),
+                format!("Array should have at least {min_i} items, {} found", arr.len()),
             ));
         }
         if let Some(max_i) = obj.get("maxItems").and_then(JsonValue::as_u64)
@@ -826,13 +874,13 @@ fn validate_node(
         {
             errors.push((
                 pointer.to_owned(),
-                format!("Array should have at most {max_i} items."),
+                format!("Array should have at most {max_i} items, {} found", arr.len()),
             ));
         }
         if obj.get("uniqueItems") == Some(&JsonValue::Bool(true)) {
             for i in 0..arr.len() {
                 if arr[i + 1..].contains(&arr[i]) {
-                    errors.push((pointer.to_owned(), "Array must have unique items.".to_owned()));
+                    errors.push((pointer.to_owned(), "Array must have unique items".to_owned()));
                     break;
                 }
             }
@@ -855,7 +903,34 @@ fn validate_node(
         }
     }
 
-    // Combinators: allOf, anyOf, oneOf, not
+    // Combinators. As in PHP's validator, a failed `anyOf`, `allOf` or `oneOf` is reported through
+    // the violations of its branches; only a `oneOf` that matches more than once has its own message.
+    if let Some(JsonValue::Array(any_of)) = obj.get("anyOf") {
+        let mut matched = false;
+        let mut branch_errors = Vec::new();
+        for sub in any_of {
+            let mut sub_errors = Vec::new();
+            validate_node(
+                data,
+                sub,
+                root_doc,
+                base_file,
+                display_schema,
+                pointer,
+                depth + 1,
+                active_refs,
+                &mut sub_errors,
+            )?;
+            if sub_errors.is_empty() {
+                matched = true;
+                break;
+            }
+            branch_errors.append(&mut sub_errors);
+        }
+        if !matched {
+            errors.append(&mut branch_errors);
+        }
+    }
     if let Some(JsonValue::Array(all_of)) = obj.get("allOf") {
         for sub in all_of {
             validate_node(
@@ -871,37 +946,11 @@ fn validate_node(
             )?;
         }
     }
-    if let Some(JsonValue::Array(any_of)) = obj.get("anyOf") {
-        let mut matched = false;
-        for sub in any_of {
-            let mut sub_errs = Vec::new();
-            validate_node(
-                data,
-                sub,
-                root_doc,
-                base_file,
-                display_schema,
-                pointer,
-                depth + 1,
-                active_refs,
-                &mut sub_errs,
-            )?;
-            if sub_errs.is_empty() {
-                matched = true;
-                break;
-            }
-        }
-        if !matched {
-            errors.push((
-                pointer.to_owned(),
-                "The data should match at least one schema in anyOf.".to_owned(),
-            ));
-        }
-    }
     if let Some(JsonValue::Array(one_of)) = obj.get("oneOf") {
-        let mut count = 0usize;
+        let mut matches = 0usize;
+        let mut branch_errors = Vec::new();
         for sub in one_of {
-            let mut sub_errs = Vec::new();
+            let mut sub_errors = Vec::new();
             validate_node(
                 data,
                 sub,
@@ -911,21 +960,28 @@ fn validate_node(
                 pointer,
                 depth + 1,
                 active_refs,
-                &mut sub_errs,
+                &mut sub_errors,
             )?;
-            if sub_errs.is_empty() {
-                count += 1;
+            if sub_errors.is_empty() {
+                matches += 1;
+                if matches > 1 {
+                    break;
+                }
+            } else {
+                branch_errors.append(&mut sub_errors);
             }
         }
-        if count != 1 {
+        if matches > 1 {
             errors.push((
                 pointer.to_owned(),
-                "The data should match exactly one schema in oneOf.".to_owned(),
+                "The data should match exactly one schema".to_owned(),
             ));
+        } else if matches == 0 {
+            errors.append(&mut branch_errors);
         }
     }
     if let Some(not_schema) = obj.get("not") {
-        let mut sub_errs = Vec::new();
+        let mut sub_errors = Vec::new();
         validate_node(
             data,
             not_schema,
@@ -935,17 +991,29 @@ fn validate_node(
             pointer,
             depth + 1,
             active_refs,
-            &mut sub_errs,
+            &mut sub_errors,
         )?;
-        if sub_errs.is_empty() {
-            errors.push((
-                pointer.to_owned(),
-                "The data should not match the schema in not.".to_owned(),
-            ));
+        if sub_errors.is_empty() {
+            errors.push((pointer.to_owned(), "The data is never valid".to_owned()));
         }
     }
 
     Ok(())
+}
+
+/// A number the way PHP casts it to a string for a message.
+fn php_number(value: &JsonValue) -> String {
+    if let Some(integer) = value
+        .as_i64()
+        .or_else(|| value.as_u64().and_then(|n| i64::try_from(n).ok()))
+    {
+        return integer.to_string();
+    }
+    match value.as_f64() {
+        Some(float) if float.fract() == 0.0 && float.abs() < 1e15 => format!("{float:.0}"),
+        Some(float) => float.to_string(),
+        None => value.to_string(),
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -961,11 +1029,9 @@ fn resolve_and_validate_ref(
     errors: &mut Vec<(String, String)>,
 ) -> Result<(), SchemaError> {
     if let Some(frag) = ref_str.strip_prefix('#') {
-        let target =
-            resolve_json_pointer(root_doc, frag).ok_or_else(|| SchemaError::UnresolvedReference {
-                schema: display_schema.to_owned(),
-                reference: ref_str.to_owned(),
-            })?;
+        let target = decode_pointer(frag)
+            .and_then(|pointer| resolve_json_pointer(root_doc, &pointer))
+            .ok_or_else(|| unresolved(display_schema, uri_pointer(frag)))?;
         return validate_node(
             data,
             target,
@@ -979,11 +1045,9 @@ fn resolve_and_validate_ref(
         );
     }
 
+    // In PHP's validator a reference is a URI, and one that names a whole document ends in "#".
     if ref_str.starts_with("http://") || ref_str.starts_with("https://") {
-        return Err(SchemaError::UnresolvedReference {
-            schema: display_schema.to_owned(),
-            reference: ref_str.to_owned(),
-        });
+        return Err(unresolved(display_schema, format!("{ref_str}#")));
     }
 
     let (file_part, frag) = match ref_str.split_once('#') {
@@ -993,47 +1057,33 @@ fn resolve_and_validate_ref(
 
     let target_path = if file_part.starts_with("file:") {
         let Some(decoded_path) = FileUri::to_path(file_part) else {
-            return Err(SchemaError::UnresolvedReference {
-                schema: display_schema.to_owned(),
-                reference: ref_str.to_owned(),
-            });
+            return Err(unresolved(display_schema, format!("{ref_str}#")));
         };
         if decoded_path.starts_with("/file:") || decoded_path.contains('\0') {
-            return Err(SchemaError::UnresolvedReference {
-                schema: display_schema.to_owned(),
-                reference: ref_str.to_owned(),
-            });
+            return Err(unresolved(display_schema, format!("{ref_str}#")));
         }
         PathBuf::from(decoded_path)
     } else if file_part.contains("://") {
-        return Err(SchemaError::UnresolvedReference {
-            schema: display_schema.to_owned(),
-            reference: ref_str.to_owned(),
-        });
+        return Err(unresolved(display_schema, format!("{ref_str}#")));
     } else {
         let decoded = percent_decode(file_part);
         if decoded.contains('\0') {
-            return Err(SchemaError::UnresolvedReference {
-                schema: display_schema.to_owned(),
-                reference: ref_str.to_owned(),
-            });
+            return Err(unresolved(display_schema, format!("{ref_str}#")));
         }
         let parent = base_file.parent().unwrap_or_else(|| Path::new("."));
         parent.join(decoded)
     };
 
-    let canonical = fs::canonicalize(&target_path).map_err(|_| SchemaError::UnresolvedReference {
-        schema: display_schema.to_owned(),
-        reference: ref_str.to_owned(),
-    })?;
+    let reference = format!("{}#{frag}", FileUri::from_path(&target_path.to_string_lossy()));
+    let canonical =
+        fs::canonicalize(&target_path).map_err(|_| unresolved(display_schema, reference.clone()))?;
     let ref_doc = active_refs.document(&canonical)?;
     let target = if frag.is_empty() {
         &ref_doc
     } else {
-        resolve_json_pointer(&ref_doc, frag).ok_or_else(|| SchemaError::UnresolvedReference {
-            schema: display_schema.to_owned(),
-            reference: ref_str.to_owned(),
-        })?
+        decode_pointer(frag)
+            .and_then(|pointer| resolve_json_pointer(&ref_doc, &pointer))
+            .ok_or_else(|| unresolved(display_schema, reference))?
     };
 
     validate_node(
@@ -1047,6 +1097,31 @@ fn resolve_and_validate_ref(
         active_refs,
         errors,
     )
+}
+
+/// The error for a `$ref` that cannot be followed.
+fn unresolved(display_schema: &str, reference: String) -> SchemaError {
+    SchemaError::UnresolvedReference {
+        schema: display_schema.to_owned(),
+        reference,
+    }
+}
+
+/// Decodes the percent-encoding of a URI fragment that holds a JSON Pointer.
+fn decode_pointer(fragment: &str) -> Option<String> {
+    if fragment.contains('\0') {
+        return None;
+    }
+    Some(percent_decode(fragment))
+}
+
+/// A fragment's JSON Pointer the way PHP's validator prints it: every segment percent-encoded.
+fn uri_pointer(fragment: &str) -> String {
+    fragment
+        .split('/')
+        .map(percent_encode_segment)
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 fn resolve_json_pointer<'a>(doc: &'a JsonValue, pointer: &str) -> Option<&'a JsonValue> {
@@ -1086,6 +1161,8 @@ fn matches_json_type(data: &JsonValue, expected: &str) -> bool {
     }
 }
 
+/// The data's type as PHP's validator names it in a message: the JSON type names, an integer
+/// being `integer` and any other number `number`.
 fn json_type_name(data: &JsonValue) -> &'static str {
     match data {
         JsonValue::Null => "null",

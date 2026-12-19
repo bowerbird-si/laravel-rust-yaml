@@ -471,7 +471,7 @@ fn schema_validator_limits_on_a_large_stack() {
     assert!(
         violations[0]
             .message
-            .ends_with("Number must be greater than or equal to 5."),
+            .ends_with("Number must be greater than or equal to 5"),
         "{}",
         violations[0].message
     );

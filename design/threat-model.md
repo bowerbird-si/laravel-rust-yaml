@@ -25,11 +25,27 @@ This document records the trust boundaries, attacker capabilities, threats, and 
   - `ParserLimits::max_aliases_for_collections` (default `128`, matching `symfony/yaml`) bounds the
     total number of collection aliases resolved.
   - `ParserLimits::max_aliased_nodes` (default `min(100_000, max_aliases_for_collections * input.len())`,
-    and configurable) bounds the cumulative number of nodes expanded through collection aliases so even
-    moderate alias counts cannot multiply into excessive memory usage.
+    and configurable) bounds the cumulative number of nodes expanded through collection aliases, as in
+    `symfony/yaml`. A node count is not a byte count: one alias can copy a value as large as the input.
+  - `ParserLimits::max_aliased_bytes` (default `64 MiB`) bounds the bytes copied for every alias, before
+    the copy is made. PHP has no such limit because its arrays are copied only when modified, and it
+    leaves aliases to scalars uncounted; here they are charged too.
   - `ParserLimits::max_nodes` (default `250_000`) bounds total parsed nodes across the document.
   - `ParserLimits::max_input_bytes` (default `16 MiB`) rejects oversized inputs before parsing starts.
   - `Yaml::PARSE_EXCEPTION_ON_ALIAS` disables alias resolution completely when aliases are not needed.
+
+### T1b: Memory for nested collections
+
+- **Threat:** The parser reads the block of every nested collection once more per nesting level and
+  keeps its text and lines while it descends. Measured before the limit below existed: a 15 MiB
+  document with one long scalar nested 127 levels deep took 7.7 GiB, and one of 128,000 short lines
+  3.8 GiB, both within the default limits.
+- **Mitigation:**
+  - `ParserLimits::max_nested_bytes` (default `128 MiB`) charges every nested block its byte length
+    plus 64 bytes per line before it is split and descended into, and rejects the document past the
+    limit. The same two documents now take 587 MiB and 350 MiB, most of it transient.
+  - PHP reads large nested blocks in place (`Parser::MAX_COPIED_BYTES`). Doing the same would remove
+    the amplification instead of capping it; until then the limit holds it.
 
 ### T2: Stack exhaustion via deep nesting
 
@@ -41,6 +57,11 @@ This document records the trust boundaries, attacker capabilities, threats, and 
     inline parsing.
   - `Dumper` also enforces a maximum dump nesting depth (`MAX_DUMP_DEPTH = 512`) to prevent stack
     overflow on adversarially constructed in-memory trees.
+  - Measured stack per nesting level: about 3 KiB in a release build and about 30 KiB in a debug
+    build (127 levels: 338 KiB and 3.7 MiB). A document at the default limit fits the main thread's
+    8 MiB stack in both; a 2 MiB worker thread only in a release build, from about 70 levels in a
+    debug build. Raising `max_nesting_level` needs a stack to match: about 3 MiB per 1,000 levels
+    in release.
 
 ### T3: Arbitrary code execution / object instantiation via `!php/object`, `!php/const`, `!php/enum`
 
@@ -76,6 +97,30 @@ This document records the trust boundaries, attacker capabilities, threats, and 
   - Local `$ref` resolution rejects NUL bytes, caps schema file size (`4 MiB`), and tracks active
     `$ref` chains to break reference cycles safely.
 
+### T5b: Schema validation that runs too long or passes too much
+
+- **Threat:** A schema multiplies its checks through stacked `anyOf`, `oneOf` and `allOf` (2 to the
+  power of its depth), makes every list item load the same multi-megabyte `$ref` document again, or
+  nests deeper than the validator recursed. Before the limits below, validation stopped silently at
+  depth 64 and reported the file valid; 100,000 items each re-reading a 3.9 MiB document had not
+  finished after 200 seconds.
+- **Mitigation:**
+  - `MAX_SCHEMA_DEPTH = 128`: a deeper check returns an error, and the file is reported invalid.
+  - `MAX_VALIDATION_STEPS = 1_000_000`: the same for a schema that needs more checks.
+  - Each document loaded through `$ref` is parsed once per validation, 64 MiB altogether at most.
+  - At most 100 violations are reported, as in PHP, and the linted content is split into lines once
+    per file, not once per violation.
+  - The validator checks a subset of JSON Schema (`parity.toml`, `schema.validator.keywords` lists the
+    rest). An unchecked keyword is a check that does not run: the linter then passes a file PHP
+    fails. This is a gap in coverage, documented, not a resource problem.
+
+### T5c: Unbounded reads while linting
+
+- **Threat:** `yaml:lint` reads every file it finds, and standard input, in full. A huge `.yml` file
+  in a linted tree would be loaded before the parser's input limit applied.
+- **Mitigation:** `Linter::lint_reader` reads up to the input limit plus one byte; anything larger is
+  reported as invalid without being loaded, and so is input that is not UTF-8, as PHP reports it.
+
 ### T6: YAML injection when dumping untrusted strings
 
 - **Threat:** Control characters, newlines, indicator characters, or non-UTF-8 bytes in dumped
@@ -95,8 +140,11 @@ This document records the trust boundaries, attacker capabilities, threats, and 
 - **Mitigation:**
   - `#![forbid(unsafe_code)]`, `#![deny(clippy::unwrap_used)]`, `#![deny(clippy::expect_used)]` across
     all workspace crates.
-  - Fuzz targets (`fuzz/`) exercise `Yaml::parse`, `Yaml::dump`, round-trip, and
-    `FileHeaderSchemaResolver::resolve` with committed seed corpora.
+  - Fuzz targets (`fuzz/`) exercise `Yaml::parse` (with every flag, the PHP tags included),
+    `Yaml::dump`, round-trip, `FileHeaderSchemaResolver::resolve`, `FileUri`, and schema validation,
+    with committed seed corpora.
+  - Found in review and fixed: slicing inside a multi-byte character after `!php/const`, `!php/enum`
+    and `!php/object`, and in `FileUri::to_path` on a string whose `file` prefix is not a boundary.
 
 ## Residual responsibilities for applications
 

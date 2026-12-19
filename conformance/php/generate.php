@@ -166,6 +166,105 @@ function decodeInputValue(array $node): mixed
     };
 }
 
+/**
+ * Runs `lint:yaml` on the case's files in a fresh directory, through conformance/php/lint.php, with the
+ * case's `stdin` piped. File names in the output are the relative names the case gives.
+ */
+function runLint(array $case): array
+{
+    $directory = sys_get_temp_dir() . '/laravel-rust-yaml-lint-' . bin2hex(random_bytes(8));
+    if (!mkdir($directory, 0777)) {
+        throw new RuntimeException("Cannot create {$directory}");
+    }
+
+    try {
+        foreach (['files' => 'input', 'files_b64' => 'input_b64'] as $key => $contentKey) {
+            foreach ($case[$key] ?? [] as $name => $content) {
+                if (str_contains((string) $name, '..')) {
+                    throw new RuntimeException("A lint file name cannot contain '..': {$name}");
+                }
+                $path = $directory . '/' . $name;
+                if (!is_dir(\dirname($path)) && !mkdir(\dirname($path), 0777, true)) {
+                    throw new RuntimeException("Cannot create the folder of {$name}");
+                }
+                if ('input_b64' === $contentKey) {
+                    $content = base64_decode((string) $content, true);
+                }
+                if (false === file_put_contents($path, (string) $content)) {
+                    throw new RuntimeException("Cannot write {$name}");
+                }
+            }
+        }
+
+        $input = ['command' => 'lint:yaml', 'filename' => array_values($case['targets'] ?? [])];
+        $options = $case['options'] ?? [];
+        foreach (['format', 'schema'] as $option) {
+            if (isset($options[$option])) {
+                $input['--' . $option] = $options[$option];
+            }
+        }
+        if (isset($options['exclude'])) {
+            $input['--exclude'] = array_values((array) $options['exclude']);
+        }
+        if (isset($options['parse_tags'])) {
+            $input['--parse-tags'] = (bool) $options['parse_tags'];
+        }
+        if (\array_key_exists('check_schema', $options)) {
+            $input['--check-schema'] = (bool) $options['check_schema'];
+        }
+        if (!empty($options['verbose'])) {
+            $input['--verbose'] = true;
+        }
+
+        $process = proc_open([PHP_BINARY, __DIR__ . '/lint.php', $directory, json_encode($input, \JSON_THROW_ON_ERROR)], [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ], $pipes, $directory);
+        if (!\is_resource($process)) {
+            throw new RuntimeException('Cannot start lint.php');
+        }
+        fwrite($pipes[0], (string) ($case['stdin'] ?? ''));
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[2]);
+        $exitCode = proc_close($process);
+
+        // PHP lists a directory's files in the order the file system returns them, and names the schema by
+        // its real path; neither is part of the behaviour, so rows are sorted and the directory is a placeholder.
+        foreach (['stdout', 'stderr'] as $stream) {
+            $$stream = str_replace($directory, '<dir>', $$stream);
+        }
+        $out = ['ok' => true, 'exit_code' => $exitCode, 'stdout' => $stdout, 'stderr' => $stderr];
+        if (255 === $exitCode) {
+            // lint.php reports a rejected option or a missing file as JSON on stdout.
+            $out['error'] = json_decode($stdout, true, 512, \JSON_THROW_ON_ERROR);
+        } elseif ('json' === ($options['format'] ?? '')) {
+            $out['json'] = json_decode($stdout, true, 512, \JSON_THROW_ON_ERROR);
+            usort($out['json'], static fn (array $a, array $b): int => [$a['file'], $a['valid'] ? 0 : 1, $a['line'] ?? 0] <=> [$b['file'], $b['valid'] ? 0 : 1, $b['line'] ?? 0]);
+            $out['json_text'] = json_encode($out['json'], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE)."\n";
+        }
+
+        return $out;
+    } finally {
+        removeLintDirectory($directory);
+    }
+}
+
+function removeLintDirectory(string $directory): void
+{
+    $items = new \RecursiveIteratorIterator(
+        new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+        \RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($items as $item) {
+        $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+    }
+    rmdir($directory);
+}
+
 function encodeError(Throwable $e): array
 {
     $shortClass = (new ReflectionClass($e))->getShortName();
@@ -185,6 +284,13 @@ $packages = [
     'symfony/polyfill-ctype' => InstalledVersions::getPrettyVersion('symfony/polyfill-ctype'),
 ];
 ksort($packages);
+
+// The lint command and its schema validator come from two more packages.
+$lintPackages = $packages + [
+    'symfony/console' => InstalledVersions::getPrettyVersion('symfony/console'),
+    'opis/json-schema' => InstalledVersions::getPrettyVersion('opis/json-schema'),
+];
+ksort($lintPackages);
 
 $caseFiles = glob($casesDir . '/*.json');
 sort($caseFiles);
@@ -232,6 +338,8 @@ foreach ($caseFiles as $caseFile) {
             } catch (Throwable $e) {
                 $entry['out'] = encodeError($e);
             }
+        } elseif ($op === 'lint') {
+            $entry['out'] = runLint($case);
         } elseif ($op === 'resolve_schema_header') {
             $resolver = new FileHeaderSchemaResolver();
             $content = (string) $case['input'];
@@ -255,7 +363,7 @@ foreach ($caseFiles as $caseFile) {
         'generated_by' => [
             'generator' => 'conformance/php/generate.php',
             'php' => PHP_VERSION,
-            'packages' => $packages,
+            'packages' => 'lint' === $group ? $lintPackages : $packages,
         ],
         'group' => $group,
         'cases' => $results,

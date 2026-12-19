@@ -92,19 +92,12 @@ impl YamlLintCommand {
 
         let linter = service.linter(opts);
 
-        let report = if self.filenames.len() == 1 && self.filenames[0] == "-" {
+        let report = match stdin_override {
+            Some(content) if self.filenames.len() == 1 && self.filenames[0] == "-" => LintReport {
+                files: vec![linter.lint_str(content, None)?],
+            },
             // Standard input is read up to the parser's input limit plus one byte, never whole.
-            let linted = match stdin_override {
-                Some(content) => linter.lint_str(content, None)?,
-                None => linter.lint_reader(std::io::stdin().lock(), None)?,
-            };
-            LintReport { files: vec![linted] }
-        } else if self.filenames.is_empty() {
-            return Err(YamlError::Io(
-                "Please provide a filename or pipe file content to STDIN.".to_owned(),
-            ));
-        } else {
-            linter.lint_paths(&self.filenames)?
+            _ => linter.lint_arguments(&self.filenames, std::io::stdin().lock())?,
         };
 
         let output = linter.format_report(&report, format)?;

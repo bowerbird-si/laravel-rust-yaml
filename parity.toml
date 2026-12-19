@@ -15,6 +15,8 @@ image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cb
 php = "8.5"
 
 [environment.packages]
+"opis/json-schema" = "2.6.3"
+"symfony/console" = "v8.2.2"
 "symfony/polyfill-ctype" = "v1.37.0"
 "symfony/yaml" = "v8.2.1"
 
@@ -24,12 +26,12 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 235
+count = 308
 source = "self"
 
 [parity]
-level = "full"
-verified = 2026-12-15
+level = "core"
+verified = 2026-12-19
 
 # ---------------------------------------------------------------------------
 # Entrypoints and constructor limits (Yaml, Parser, Dumper)
@@ -321,23 +323,33 @@ tests = [
 
 [[ability]]
 id = "lint.syntax"
-upstream = "LintCommand (lint:yaml) syntax validation for stdin, files, directories (*.yml, *.yaml), --exclude, and --parse-tags"
+upstream = "LintCommand (lint:yaml) syntax validation for stdin, files, directories (*.yml, *.yaml), --exclude, --parse-tags, rejected options and unreadable paths"
 status = "covered"
 core = true
 tests = [
-  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::linter_checks_directories_excludes_tags_schemas_and_formats",
+  "crates/laravel-rust-yaml-core/tests/lint_conformance.rs::conformance_lint",
+  "conformance/cases/lint.json#lint-directory-mixed",
+  "conformance/cases/lint.json#lint-stdin-invalid",
+  "conformance/cases/lint.json#lint-file-not-utf8",
+  "conformance/cases/lint.json#lint-custom-tags-disabled",
+  "conformance/cases/lint.json#lint-missing-file",
   "crates/laravel-rust-yaml/tests/adapter.rs::yaml_lint_command_handles_stdin_files_formats_and_schemas",
 ]
 
 [[ability]]
 id = "lint.formats"
 upstream = "LintCommand output formats (txt, json, github, gitlab) and exit codes"
-status = "covered"
+status = "diverged"
 core = true
 tests = [
-  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::linter_checks_directories_excludes_tags_schemas_and_formats",
+  "crates/laravel-rust-yaml-core/tests/lint_conformance.rs::conformance_lint",
+  "conformance/cases/lint.json#lint-format-json-command",
+  "conformance/cases/lint.json#lint-format-github-errors",
+  "conformance/cases/lint.json#lint-format-gitlab-errors",
+  "conformance/cases/lint.json#lint-format-txt-errors",
   "crates/laravel-rust-yaml/tests/adapter.rs::yaml_lint_command_handles_stdin_files_formats_and_schemas",
 ]
+reason = "The JSON report, the GitHub annotations and the exit codes are PHP's, except that PHP escapes non-ASCII characters in JSON as \\uXXXX. The text report keeps PHP's wording but not SymfonyStyle's console blocks, and a GitLab fingerprint is a 64-bit FNV-1a hash where PHP's is XXH3."
 
 [[ability]]
 id = "schema.header_resolver"
@@ -352,9 +364,22 @@ tests = [
 
 [[ability]]
 id = "schema.validator"
-upstream = "Schema\\SchemaValidator local JSON Schema validation and YAML line-number resolution for --check-schema and --schema"
+upstream = "Schema\\SchemaValidator local JSON Schema validation and YAML line-number resolution for --check-schema and --schema, with the messages of its validator (opis/json-schema 2.6): type, const, enum, minLength, maxLength, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minItems, maxItems, uniqueItems, items, minProperties, maxProperties, required, properties, additionalProperties, $ref, allOf, anyOf, oneOf, not and boolean schemas"
 status = "covered"
 core = false
 tests = [
-  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::schema_validator_validates_local_schemas_refs_and_blocks_remote",
+  "crates/laravel-rust-yaml-core/tests/lint_conformance.rs::conformance_lint",
+  "conformance/cases/lint.json#lint-schema-header-violation",
+  "conformance/cases/lint.json#lint-schema-nested-list-violations",
+  "conformance/cases/lint.json#lint-schema-combinators",
+  "conformance/cases/lint.json#lint-schema-required-and-extra",
+  "conformance/cases/lint.json#lint-schema-relative-ref",
+  "conformance/cases/lint.json#lint-schema-header-missing-required",
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::schema_validator_reports_deep_violations_and_fails_closed_past_its_limits",
 ]
+
+[[ability]]
+id = "schema.validator.keywords"
+upstream = "The keywords of PHP's validator (opis/json-schema 2.6) the port does not check yet: pattern, patternProperties, propertyNames, format, contentMediaType, contentEncoding, contentSchema, multipleOf, contains, prefixItems, additionalItems, dependentRequired, dependentSchemas, if, then, else, unevaluatedItems, unevaluatedProperties, and the validation of the schema itself"
+status = "planned"
+core = false

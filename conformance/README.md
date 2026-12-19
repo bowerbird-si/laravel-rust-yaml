@@ -29,6 +29,29 @@ Because YAML distinguishes types that JSON cannot represent directly (integers v
 - `{"t": "tagged", "tag": "name", "v": ...}`
 - `{"t": "php_object", "class": "stdClass", "serialized": "..."}`
 
+## Lint cases (`lint.json`)
+
+A case with `"op": "lint"` runs `symfony/yaml`'s `lint:yaml` command, through `conformance/php/lint.php`,
+on files the case names:
+
+- `files`: file names and contents relative to the case's fresh directory; `files_b64` for bytes that
+  are not UTF-8;
+- `targets`: the command's file arguments, relative; `["-"]` lints `stdin`;
+- `options`: `format`, `schema`, `exclude`, `parse_tags`, `check_schema` (only when the option is passed
+  explicitly) and `verbose`.
+
+The `out` holds:
+
+- `exit_code`: `0`, `1`, or `255` when the command rejected its options or a path; then `error` has the
+  exception class and message;
+- for `json`: `stdout`, the rows as `json` (sorted, see below) and `json_text`, those rows encoded as the
+  command printed them;
+- for the other formats: `stdout` and `stderr`, as printed.
+
+The case directory is random, so the generator writes `<dir>` in its place, and PHP lists a directory's
+files in the order the file system returns them, so the `json` rows are sorted by file name. The
+`json_text` is the sorted rows re-encoded, not the command's own byte order.
+
 ## Regenerating fixtures
 
 ```sh

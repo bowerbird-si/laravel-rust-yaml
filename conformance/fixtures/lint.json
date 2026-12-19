@@ -1,0 +1,2111 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "opis/json-schema": "2.6.3",
+            "symfony/console": "v8.2.2",
+            "symfony/polyfill-ctype": "v1.37.0",
+            "symfony/yaml": "v8.2.1"
+        }
+    },
+    "group": "lint",
+    "cases": [
+        {
+            "id": "lint-custom-tags-disabled",
+            "op": "lint",
+            "files": {
+                "tagged.yaml": "service: !custom_ref mailer\n"
+            },
+            "targets": [
+                "tagged.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"tagged.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"Tags support is not enabled. Enable the \\\"Yaml::PARSE_CUSTOM_TAGS\\\" flag to use \\\"!custom_ref\\\" at line 1 (near \\\"service: !custom_ref mailer\\\"). Use the --parse-tags option if you want parse custom tags.\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "tagged.yaml",
+                        "line": 1,
+                        "valid": false,
+                        "message": "Tags support is not enabled. Enable the \"Yaml::PARSE_CUSTOM_TAGS\" flag to use \"!custom_ref\" at line 1 (near \"service: !custom_ref mailer\"). Use the --parse-tags option if you want parse custom tags."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"tagged.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"Tags support is not enabled. Enable the \\\"Yaml::PARSE_CUSTOM_TAGS\\\" flag to use \\\"!custom_ref\\\" at line 1 (near \\\"service: !custom_ref mailer\\\"). Use the --parse-tags option if you want parse custom tags.\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-directory-exclude",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n",
+                "bad.yml": "a: 1\na: 2\n"
+            },
+            "targets": [
+                "."
+            ],
+            "options": {
+                "format": "json",
+                "exclude": [
+                    "./bad.yml"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "./good.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-directory-exclude-nested",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n",
+                "bad.yml": "a: 1\na: 2\n",
+                "notes.txt": "a: 1\na: 1\n",
+                "nested/ok.yaml": "b: 2\n",
+                "nested/broken.yaml": "c: [\n"
+            },
+            "targets": [
+                "."
+            ],
+            "options": {
+                "format": "json",
+                "exclude": [
+                    "./bad.yml",
+                    "./nested/broken.yaml"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/ok.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "./good.yaml",
+                        "valid": true,
+                        "schema": null
+                    },
+                    {
+                        "file": "./nested/ok.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/ok.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-directory-mixed",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n",
+                "bad.yml": "a: 1\na: 2\n",
+                "notes.txt": "a: 1\na: 1\n",
+                "nested/ok.yaml": "b: 2\n",
+                "nested/broken.yaml": "c: [\n"
+            },
+            "targets": [
+                "."
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"./bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    },\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/ok.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/broken.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Malformed inline YAML string at line 2.\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "./bad.yml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "Duplicate key \"a\" detected at line 2 (near \"a: 2\")."
+                    },
+                    {
+                        "file": "./good.yaml",
+                        "valid": true,
+                        "schema": null
+                    },
+                    {
+                        "file": "./nested/broken.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "Malformed inline YAML string at line 2."
+                    },
+                    {
+                        "file": "./nested/ok.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"./bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    },\n    {\n        \"file\": \"./good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    },\n    {\n        \"file\": \"./nested/broken.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Malformed inline YAML string at line 2.\"\n    },\n    {\n        \"file\": \"./nested/ok.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-comments-only",
+            "op": "lint",
+            "files": {
+                "empty.yaml": "# only a comment\n"
+            },
+            "targets": [
+                "empty.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"empty.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "empty.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"empty.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-duplicate-key",
+            "op": "lint",
+            "files": {
+                "bad.yml": "a: 1\na: 2\n"
+            },
+            "targets": [
+                "bad.yml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "bad.yml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "Duplicate key \"a\" detected at line 2 (near \"a: 2\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-indentation-problem",
+            "op": "lint",
+            "files": {
+                "indent.yaml": "a:\n  b: 1\n c: 2\n"
+            },
+            "targets": [
+                "indent.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"indent.yaml\",\n        \"line\": 3,\n        \"valid\": false,\n        \"message\": \"Indentation problem at line 3 (near \\\" c: 2\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "indent.yaml",
+                        "line": 3,
+                        "valid": false,
+                        "message": "Indentation problem at line 3 (near \" c: 2\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"indent.yaml\",\n        \"line\": 3,\n        \"valid\": false,\n        \"message\": \"Indentation problem at line 3 (near \\\" c: 2\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-mapping-in-sequence",
+            "op": "lint",
+            "files": {
+                "mixed.yaml": "- a\nb: 1\n"
+            },
+            "targets": [
+                "mixed.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"mixed.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"You cannot define a mapping item when in a sequence at line 2 (near \\\"b: 1\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "mixed.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "You cannot define a mapping item when in a sequence at line 2 (near \"b: 1\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"mixed.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"You cannot define a mapping item when in a sequence at line 2 (near \\\"b: 1\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-multiple-targets",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n",
+                "bad.yml": "a: 1\na: 2\n"
+            },
+            "targets": [
+                "bad.yml",
+                "good.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    },\n    {\n        \"file\": \"good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "bad.yml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "Duplicate key \"a\" detected at line 2 (near \"a: 2\")."
+                    },
+                    {
+                        "file": "good.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    },\n    {\n        \"file\": \"good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-non-ascii-key",
+            "op": "lint",
+            "files": {
+                "u.yaml": "clé: 1\nclé: 2\n"
+            },
+            "targets": [
+                "u.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"u.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"cl\\u00e9\\\" detected at line 2 (near \\\"cl\\u00e9: 2\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "u.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "Duplicate key \"clé\" detected at line 2 (near \"clé: 2\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"u.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"cl\\u00e9\\\" detected at line 2 (near \\\"cl\\u00e9: 2\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-not-utf8",
+            "op": "lint",
+            "files_b64": {
+                "bytes.yml": "YTog//4K"
+            },
+            "targets": [
+                "bytes.yml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"bytes.yml\",\n        \"line\": -1,\n        \"valid\": false,\n        \"message\": \"The YAML value does not appear to be valid UTF-8.\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "bytes.yml",
+                        "line": -1,
+                        "valid": false,
+                        "message": "The YAML value does not appear to be valid UTF-8."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"bytes.yml\",\n        \"line\": -1,\n        \"valid\": false,\n        \"message\": \"The YAML value does not appear to be valid UTF-8.\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-tab-indentation",
+            "op": "lint",
+            "files": {
+                "tabs.yaml": "a:\n\tb: 1\n"
+            },
+            "targets": [
+                "tabs.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"tabs.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"A YAML file cannot contain tabs as indentation at line 2 (near \\\"\\tb: 1\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "tabs.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "A YAML file cannot contain tabs as indentation at line 2 (near \"\tb: 1\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"tabs.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"A YAML file cannot contain tabs as indentation at line 2 (near \\\"\\tb: 1\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-file-valid",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n"
+            },
+            "targets": [
+                "good.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "good.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-format-github-errors",
+            "op": "lint",
+            "files": {
+                "bad.yml": "a: 1\na: 2\n"
+            },
+            "targets": [
+                "bad.yml"
+            ],
+            "options": {
+                "format": "github"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "  ERROR  in bad.yml\n  >> Duplicate key \"a\" detected at line 2 (near \"a: 2\").\n::error file=bad.yml,line=2,col=0::Duplicate key \"a\" detected at line 2 (near \"a: 2\").\n\n [WARNING] 0 YAML files have valid syntax and 1 contain errors.                 \n\n",
+                "stderr": ""
+            }
+        },
+        {
+            "id": "lint-format-gitlab-errors",
+            "op": "lint",
+            "files": {
+                "bad.yml": "a: 1\na: 2\n"
+            },
+            "targets": [
+                "bad.yml"
+            ],
+            "options": {
+                "format": "gitlab"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"description\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\",\n        \"check_name\": \"yaml-lint\",\n        \"fingerprint\": \"2231a81508204e3d\",\n        \"severity\": \"major\",\n        \"location\": {\n            \"path\": \"bad.yml\",\n            \"lines\": {\n                \"begin\": 2\n            }\n        }\n    }\n]\n",
+                "stderr": ""
+            }
+        },
+        {
+            "id": "lint-format-json-command",
+            "op": "lint",
+            "files": {
+                "bad.yml": "a: 1\na: 2\n"
+            },
+            "targets": [
+                "bad.yml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "bad.yml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "Duplicate key \"a\" detected at line 2 (near \"a: 2\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"bad.yml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-format-txt-errors",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n",
+                "bad.yml": "a: 1\na: 2\n"
+            },
+            "targets": [
+                "good.yaml",
+                "bad.yml"
+            ],
+            "options": {
+                "format": "txt"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "  ERROR  in bad.yml\n  >> Duplicate key \"a\" detected at line 2 (near \"a: 2\").\n\n [WARNING] 1 YAML files have valid syntax and 1 contain errors.                 \n\n",
+                "stderr": ""
+            }
+        },
+        {
+            "id": "lint-format-txt-schema-verbose",
+            "op": "lint",
+            "files": {
+                "schema.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"type\": \"integer\"}}}",
+                "config.yaml": "# yaml-language-server: $schema=./schema.json\nport: eighty\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "txt",
+                "verbose": true
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "  ERROR  in config.yaml (validated against ././schema.json)\n  >> port: The data (string) must match the type: integer\n\n [WARNING] 0 YAML files have valid syntax and 1 contain errors.                 \n\n",
+                "stderr": ""
+            }
+        },
+        {
+            "id": "lint-format-txt-success",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n"
+            },
+            "targets": [
+                "good.yaml"
+            ],
+            "options": {
+                "format": "txt"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "\n [OK] All 1 YAML files contain valid syntax.                                    \n\n",
+                "stderr": ""
+            }
+        },
+        {
+            "id": "lint-invalid-format",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n"
+            },
+            "targets": [
+                "good.yaml"
+            ],
+            "options": {
+                "format": "xml"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 255,
+                "stdout": "{\"exception\":\"Symfony\\\\Component\\\\Console\\\\Exception\\\\InvalidArgumentException\",\"message\":\"Supported formats are \\\"txt\\\", \\\"json\\\", \\\"github\\\", \\\"gitlab\\\".\"}\n",
+                "stderr": "In Symfony\\Component\\Console\\Exception\\InvalidArgumentException line 313:\n  Supported formats are \"txt\", \"json\", \"github\", \"gitlab\".\n",
+                "error": {
+                    "exception": "Symfony\\Component\\Console\\Exception\\InvalidArgumentException",
+                    "message": "Supported formats are \"txt\", \"json\", \"github\", \"gitlab\"."
+                }
+            }
+        },
+        {
+            "id": "lint-missing-directory",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n"
+            },
+            "targets": [
+                "missing-dir"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 255,
+                "stdout": "{\"exception\":\"Symfony\\\\Component\\\\Console\\\\Exception\\\\RuntimeException\",\"message\":\"File or directory \\\"missing-dir\\\" is not readable.\"}\n",
+                "stderr": "In Symfony\\Component\\Console\\Exception\\RuntimeException line 187:\n  File or directory \"missing-dir\" is not readable.\n",
+                "error": {
+                    "exception": "Symfony\\Component\\Console\\Exception\\RuntimeException",
+                    "message": "File or directory \"missing-dir\" is not readable."
+                }
+            }
+        },
+        {
+            "id": "lint-missing-file",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n"
+            },
+            "targets": [
+                "missing.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 255,
+                "stdout": "{\"exception\":\"Symfony\\\\Component\\\\Console\\\\Exception\\\\RuntimeException\",\"message\":\"File or directory \\\"missing.yaml\\\" is not readable.\"}\n",
+                "stderr": "In Symfony\\Component\\Console\\Exception\\RuntimeException line 187:\n  File or directory \"missing.yaml\" is not readable.\n",
+                "error": {
+                    "exception": "Symfony\\Component\\Console\\Exception\\RuntimeException",
+                    "message": "File or directory \"missing.yaml\" is not readable."
+                }
+            }
+        },
+        {
+            "id": "lint-no-filename",
+            "op": "lint",
+            "targets": [],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 255,
+                "stdout": "{\"exception\":\"Symfony\\\\Component\\\\Console\\\\Exception\\\\RuntimeException\",\"message\":\"Please provide a filename or pipe file content to STDIN.\"}\n",
+                "stderr": "In Symfony\\Component\\Console\\Exception\\RuntimeException line 181:\n  Please provide a filename or pipe file content to STDIN.\n",
+                "error": {
+                    "exception": "Symfony\\Component\\Console\\Exception\\RuntimeException",
+                    "message": "Please provide a filename or pipe file content to STDIN."
+                }
+            }
+        },
+        {
+            "id": "lint-parse-tags-option",
+            "op": "lint",
+            "files": {
+                "tagged.yaml": "service: !custom_ref mailer\n"
+            },
+            "targets": [
+                "tagged.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "parse_tags": true
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"tagged.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "tagged.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"tagged.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-additional-properties",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"known\": {\"type\": \"integer\"}}, \"additionalProperties\": false}",
+                "c.yaml": "zeta: 1\nalpha: 2\nknown: 3\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Additional object properties are not allowed: zeta, alpha\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Additional object properties are not allowed: zeta, alpha",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Additional object properties are not allowed: zeta, alpha\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-additional-properties-schema",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"known\": {\"type\": \"integer\"}}, \"additionalProperties\": {\"type\": \"integer\"}}",
+                "c.yaml": "known: one\nother: text\nmore: 2\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"known: The data (string) must match the type: integer\\nother: The data (string) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 1,
+                        "valid": false,
+                        "message": "known: The data (string) must match the type: integer\nother: The data (string) must match the type: integer",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"known: The data (string) must match the type: integer\\nother: The data (string) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-all-of",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"allOf\": [{\"type\": \"string\"}, {\"minLength\": 3}]}",
+                "c.yaml": "k: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The data (object) must match the type: string\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "The data (object) must match the type: string",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The data (object) must match the type: string\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-boolean-false",
+            "op": "lint",
+            "files": {
+                "s.json": "false",
+                "c.yaml": "k: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Data not allowed\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Data not allowed",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Data not allowed\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-boolean-true",
+            "op": "lint",
+            "files": {
+                "s.json": "true",
+                "c.yaml": "k: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"valid\": true,\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "valid": true,
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"valid\": true,\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-combinators",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"anyOf\": [{\"type\": \"string\", \"minLength\": 3}, {\"type\": \"integer\", \"minimum\": 10}], \"not\": {\"enum\": [\"zzz\"]}, \"oneOf\": [{\"type\": \"string\"}, {\"type\": \"number\"}]}",
+                "c.yaml": "k: ab\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The data (object) must match the type: string\\nThe data (object) must match the type: integer\\nThe data (object) must match the type: string\\nThe data (object) must match the type: number\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "The data (object) must match the type: string\nThe data (object) must match the type: integer\nThe data (object) must match the type: string\nThe data (object) must match the type: number",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The data (object) must match the type: string\\nThe data (object) must match the type: integer\\nThe data (object) must match the type: string\\nThe data (object) must match the type: number\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-const-enum-limits",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"a\": {\"const\": \"x\"}, \"b\": {\"enum\": [1, 2]}, \"c\": {\"type\": \"number\", \"exclusiveMinimum\": 1, \"exclusiveMaximum\": 5}, \"g\": {\"type\": \"array\", \"minItems\": 2}, \"h\": {\"type\": \"object\", \"minProperties\": 1}}}",
+                "c.yaml": "a: y\nb: 3\nc: 5\ng: [1]\nh: {}\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"a: The data must match the const value\\nb: The data should match one item from enum\\nc: Number must be lower than 5\\ng: Array should have at least 2 items, 1 found\\nh: Object must have at least 1 properties, 0 found\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 1,
+                        "valid": false,
+                        "message": "a: The data must match the const value\nb: The data should match one item from enum\nc: Number must be lower than 5\ng: Array should have at least 2 items, 1 found\nh: Object must have at least 1 properties, 0 found",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"a: The data must match the const value\\nb: The data should match one item from enum\\nc: Number must be lower than 5\\ng: Array should have at least 2 items, 1 found\\nh: Object must have at least 1 properties, 0 found\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-date-as-string",
+            "op": "lint",
+            "files": {
+                "dates.json": "{\"type\": \"object\", \"properties\": {\"when\": {\"type\": \"string\"}}}",
+                "config.yaml": "# yaml-language-server: $schema=./dates.json\nwhen: 2001-12-14\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": \"././dates.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true,
+                        "schema": "././dates.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": \"././dates.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-defs-order",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"a\": {\"$ref\": \"#/$defs/rule\"}, \"b\": {\"$ref\": \"#/$defs/rule\"}}, \"$defs\": {\"rule\": {\"type\": \"integer\"}}}",
+                "c.yaml": "b: x\na: y\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"a: The data (string) must match the type: integer\\nb: The data (string) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "a: The data (string) must match the type: integer\nb: The data (string) must match the type: integer",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"a: The data (string) must match the type: integer\\nb: The data (string) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-file-uri",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"integer\"}",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "file://localhost/s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://localhost/s.json\\\": Schema not found: file://localhost/s.json#\",\n        \"schema\": \"file://localhost/s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://localhost/s.json\": Schema not found: file://localhost/s.json#",
+                        "schema": "file://localhost/s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://localhost/s.json\\\": Schema not found: file://localhost/s.json#\",\n        \"schema\": \"file://localhost/s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-header-https-required",
+            "op": "lint",
+            "files": {
+                "config.yaml": "# yaml-language-server: $schema=https://example.test/schema.json\nport: 8080\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "check_schema": true
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Cannot validate against remote schema \\\"https://example.test/schema.json\\\": only local schema files are supported.\",\n        \"schema\": \"https://example.test/schema.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Cannot validate against remote schema \"https://example.test/schema.json\": only local schema files are supported.",
+                        "schema": "https://example.test/schema.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Cannot validate against remote schema \\\"https://example.test/schema.json\\\": only local schema files are supported.\",\n        \"schema\": \"https://example.test/schema.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-header-https-skipped",
+            "op": "lint",
+            "files": {
+                "config.yaml": "# yaml-language-server: $schema=https://example.test/schema.json\nport: eighty\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-header-missing-required",
+            "op": "lint",
+            "files": {
+                "config.yaml": "# yaml-language-server: $schema=missing.json\nport: 8080\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "check_schema": true
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"./missing.json\\\": Schema not found: ./missing.json#\",\n        \"schema\": \"./missing.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"./missing.json\": Schema not found: ./missing.json#",
+                        "schema": "./missing.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"./missing.json\\\": Schema not found: ./missing.json#\",\n        \"schema\": \"./missing.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-header-missing-skipped",
+            "op": "lint",
+            "files": {
+                "config.yaml": "# yaml-language-server: $schema=missing.json\nport: 8080\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-header-none",
+            "op": "lint",
+            "files": {
+                "config.yaml": "# $schema: none\nport: eighty\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-header-valid",
+            "op": "lint",
+            "files": {
+                "schema.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"type\": \"integer\"}}}",
+                "config.yaml": "# yaml-language-server: $schema=./schema.json\nport: 8080\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": \"././schema.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true,
+                        "schema": "././schema.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": \"././schema.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-header-violation",
+            "op": "lint",
+            "files": {
+                "schema.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"type\": \"integer\"}}}",
+                "config.yaml": "# yaml-language-server: $schema=./schema.json\nport: eighty\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"port: The data (string) must match the type: integer\",\n        \"schema\": \"././schema.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "port: The data (string) must match the type: integer",
+                        "schema": "././schema.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"port: The data (string) must match the type: integer\",\n        \"schema\": \"././schema.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-invalid-date",
+            "op": "lint",
+            "files": {
+                "dates.json": "{\"type\": \"object\"}",
+                "config.yaml": "# yaml-language-server: $schema=./dates.json\nwhen: 2001-25-40\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"The date \\\"2001-25-40\\\" could not be parsed as it is an invalid date at line 2 (near \\\"when: 2001-25-40\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "The date \"2001-25-40\" could not be parsed as it is an invalid date at line 2 (near \"when: 2001-25-40\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"The date \\\"2001-25-40\\\" could not be parsed as it is an invalid date at line 2 (near \\\"when: 2001-25-40\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-invalid-schema-file",
+            "op": "lint",
+            "files": {
+                "broken.json": "{not json",
+                "config.yaml": "# yaml-language-server: $schema=broken.json\nport: 1\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "check_schema": true
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/broken.json\\\": Schema not found: file://<dir>/broken.json#\",\n        \"schema\": \"./broken.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://<dir>/broken.json\": Schema not found: file://<dir>/broken.json#",
+                        "schema": "./broken.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/broken.json\\\": Schema not found: file://<dir>/broken.json#\",\n        \"schema\": \"./broken.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-is-directory",
+            "op": "lint",
+            "files": {
+                "dir.json/inner.txt": "x",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "dir.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/dir.json\\\": Schema not found: file://<dir>/dir.json#\",\n        \"schema\": \"dir.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://<dir>/dir.json\": Schema not found: file://<dir>/dir.json#",
+                        "schema": "dir.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/dir.json\\\": Schema not found: file://<dir>/dir.json#\",\n        \"schema\": \"dir.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-nested-any-of-leaf",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"k\": {\"anyOf\": [{\"type\": \"string\", \"format\": \"date-time\"}, {\"type\": \"integer\"}]}}}",
+                "c.yaml": "k: 1.5\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"k: The data (number) must match the type: string\\nk: The data (number) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 1,
+                        "valid": false,
+                        "message": "k: The data (number) must match the type: string\nk: The data (number) must match the type: integer",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"k: The data (number) must match the type: string\\nk: The data (number) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-nested-list-violations",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"required\": [\"id\"], \"properties\": {\"id\": {\"type\": \"integer\"}, \"tags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"uniqueItems\": true}}}}}}",
+                "c.yaml": "items:\n  - id: one\n    tags: [a, b, a]\n  - name: two\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"items.0.id: The data (string) must match the type: integer\\nitems.0.tags: Array must have unique items\\nitems.1: The required properties (id) are missing\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "items.0.id: The data (string) must match the type: integer\nitems.0.tags: Array must have unique items\nitems.1: The required properties (id) are missing",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"items.0.id: The data (string) must match the type: integer\\nitems.0.tags: Array must have unique items\\nitems.1: The required properties (id) are missing\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-no-check-schema-option",
+            "op": "lint",
+            "files": {
+                "config.yaml": "# yaml-language-server: $schema=./schema.json\nport: eighty\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "check_schema": false
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-not-matched",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"not\": {\"const\": \"x\"}}",
+                "c.yaml": "k: x\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"valid\": true,\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "valid": true,
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"valid\": true,\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-null-and-boolean-types",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"a\": {\"type\": \"string\"}, \"b\": {\"type\": \"integer\"}, \"c\": {\"type\": \"number\"}, \"d\": {\"type\": \"array\"}, \"e\": {\"type\": \"object\"}, \"f\": {\"type\": \"null\"}}}",
+                "c.yaml": "a: null\nb: true\nc: text\nd: 1\ne: []\nf: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"a: The data (null) must match the type: string\\nb: The data (boolean) must match the type: integer\\nc: The data (string) must match the type: number\\nd: The data (integer) must match the type: array\\ne: The data (array) must match the type: object\\nf: The data (integer) must match the type: null\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 1,
+                        "valid": false,
+                        "message": "a: The data (null) must match the type: string\nb: The data (boolean) must match the type: integer\nc: The data (string) must match the type: number\nd: The data (integer) must match the type: array\ne: The data (array) must match the type: object\nf: The data (integer) must match the type: null",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"a: The data (null) must match the type: string\\nb: The data (boolean) must match the type: integer\\nc: The data (string) must match the type: number\\nd: The data (integer) must match the type: array\\ne: The data (array) must match the type: object\\nf: The data (integer) must match the type: null\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-one-of-multiple",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"oneOf\": [{\"type\": \"string\"}, {\"minLength\": 1}, {\"type\": \"number\"}]}",
+                "c.yaml": "k: text\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"valid\": true,\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "valid": true,
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"valid\": true,\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-option-empty-document",
+            "op": "lint",
+            "files": {
+                "schema.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"type\": \"integer\"}}}",
+                "config.yaml": "# nothing here\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "schema.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-option-file-uri-remote-ref",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"$ref\": \"https://example.test/r.json\"}",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "./s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: https://example.test/r.json#\",\n        \"schema\": \"./s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://<dir>/s.json\": Unresolved reference: https://example.test/r.json#",
+                        "schema": "./s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: https://example.test/r.json#\",\n        \"schema\": \"./s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-option-remote",
+            "op": "lint",
+            "files": {
+                "config.yaml": "port: 8080\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "https://example.test/schema.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Cannot validate against remote schema \\\"https://example.test/schema.json\\\": only local schema files are supported.\",\n        \"schema\": \"https://example.test/schema.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Cannot validate against remote schema \"https://example.test/schema.json\": only local schema files are supported.",
+                        "schema": "https://example.test/schema.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Cannot validate against remote schema \\\"https://example.test/schema.json\\\": only local schema files are supported.\",\n        \"schema\": \"https://example.test/schema.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-option-valid",
+            "op": "lint",
+            "files": {
+                "schema.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"type\": \"integer\"}}}",
+                "config.yaml": "port: 8080\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "schema.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": \"schema.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "valid": true,
+                        "schema": "schema.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"valid\": true,\n        \"schema\": \"schema.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-option-violation",
+            "op": "lint",
+            "files": {
+                "schema.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"type\": \"integer\"}}}",
+                "config.yaml": "port: eighty\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "schema.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"port: The data (string) must match the type: integer\",\n        \"schema\": \"schema.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 1,
+                        "valid": false,
+                        "message": "port: The data (string) must match the type: integer",
+                        "schema": "schema.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"port: The data (string) must match the type: integer\",\n        \"schema\": \"schema.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-option-with-no-check-schema",
+            "op": "lint",
+            "files": {
+                "config.yaml": "port: 8080\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "schema.json",
+                "check_schema": false
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 255,
+                "stdout": "{\"exception\":\"Symfony\\\\Component\\\\Console\\\\Exception\\\\InvalidArgumentException\",\"message\":\"The \\\"--schema\\\" option cannot be used with \\\"--no-check-schema\\\".\"}\n",
+                "stderr": "In Symfony\\Component\\Console\\Exception\\InvalidArgumentException line 164:\n  The \"--schema\" option cannot be used with \"--no-check-schema\".\n",
+                "error": {
+                    "exception": "Symfony\\Component\\Console\\Exception\\InvalidArgumentException",
+                    "message": "The \"--schema\" option cannot be used with \"--no-check-schema\"."
+                }
+            }
+        },
+        {
+            "id": "lint-schema-property-order",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"zeta\": {\"type\": \"integer\"}, \"alpha\": {\"type\": \"integer\"}, \"mid\": {\"type\": \"integer\"}}}",
+                "c.yaml": "alpha: one\nmid: two\nzeta: three\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 3,\n        \"valid\": false,\n        \"message\": \"zeta: The data (string) must match the type: integer\\nalpha: The data (string) must match the type: integer\\nmid: The data (string) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 3,
+                        "valid": false,
+                        "message": "zeta: The data (string) must match the type: integer\nalpha: The data (string) must match the type: integer\nmid: The data (string) must match the type: integer",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 3,\n        \"valid\": false,\n        \"message\": \"zeta: The data (string) must match the type: integer\\nalpha: The data (string) must match the type: integer\\nmid: The data (string) must match the type: integer\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-ref-file-pointer-missing",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"$ref\": \"defs.json#/nope\"}",
+                "defs.json": "{\"a\": {\"type\": \"integer\"}}",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: file://<dir>/defs.json#/nope\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://<dir>/s.json\": Unresolved reference: file://<dir>/defs.json#/nope",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: file://<dir>/defs.json#/nope\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-ref-missing-file",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"$ref\": \"nope.json\"}",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: file://<dir>/nope.json#\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://<dir>/s.json\": Unresolved reference: file://<dir>/nope.json#",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: file://<dir>/nope.json#\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-ref-missing-pointer",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"$defs\": {\"a\": {\"type\": \"integer\"}}, \"$ref\": \"#/$defs/nope\"}",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: /%24defs/nope\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://<dir>/s.json\": Unresolved reference: /%24defs/nope",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/s.json\\\": Unresolved reference: /%24defs/nope\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-relative-ref",
+            "op": "lint",
+            "files": {
+                "defs.json": "{\"rule\": {\"type\": \"integer\"}}",
+                "main.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"$ref\": \"defs.json#/rule\"}}}",
+                "config.yaml": "# yaml-language-server: $schema=./main.json\nport: eighty\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"port: The data (string) must match the type: integer\",\n        \"schema\": \"././main.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "port: The data (string) must match the type: integer",
+                        "schema": "././main.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"port: The data (string) must match the type: integer\",\n        \"schema\": \"././main.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-remote-ref",
+            "op": "lint",
+            "files": {
+                "main.json": "{\"type\": \"object\", \"properties\": {\"port\": {\"$ref\": \"https://example.test/rule.json\"}}}",
+                "config.yaml": "# yaml-language-server: $schema=./main.json\nport: 1\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/main.json\\\": Unresolved reference: https://example.test/rule.json#\",\n        \"schema\": \"././main.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"file://<dir>/main.json\": Unresolved reference: https://example.test/rule.json#",
+                        "schema": "././main.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"file://<dir>/main.json\\\": Unresolved reference: https://example.test/rule.json#\",\n        \"schema\": \"././main.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-required-and-extra",
+            "op": "lint",
+            "files": {
+                "schema.json": "{\"type\": \"object\", \"required\": [\"name\"], \"additionalProperties\": false, \"properties\": {\"name\": {\"type\": \"string\", \"minLength\": 2}}}",
+                "config.yaml": "# yaml-language-server: $schema=./schema.json\nname: x\nextra: 1\n"
+            },
+            "targets": [
+                "config.yaml"
+            ],
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"name: Minimum string length is 2, found 1\\nAdditional object properties are not allowed: extra\",\n        \"schema\": \"././schema.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "config.yaml",
+                        "line": 2,
+                        "valid": false,
+                        "message": "name: Minimum string length is 2, found 1\nAdditional object properties are not allowed: extra",
+                        "schema": "././schema.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"config.yaml\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"name: Minimum string length is 2, found 1\\nAdditional object properties are not allowed: extra\",\n        \"schema\": \"././schema.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-required-multiple",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"required\": [\"zeta\", \"alpha\", \"beta\"]}",
+                "c.yaml": "alpha: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The required properties (zeta, beta) are missing\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "The required properties (zeta, beta) are missing",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The required properties (zeta, beta) are missing\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-root-fragment",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"rule\": {\"type\": \"integer\"}}",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json#/rule"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"s.json#/rule\\\": Schema not found: s.json#/rule\",\n        \"schema\": \"s.json#/rule\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"s.json#/rule\": Schema not found: s.json#/rule",
+                        "schema": "s.json#/rule"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"s.json#/rule\\\": Schema not found: s.json#/rule\",\n        \"schema\": \"s.json#/rule\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-root-fragment-missing",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\"}",
+                "c.yaml": "a: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json#/nope"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"s.json#/nope\\\": Schema not found: s.json#/nope\",\n        \"schema\": \"s.json#/nope\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "Unable to validate against schema \"s.json#/nope\": Schema not found: s.json#/nope",
+                        "schema": "s.json#/nope"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"Unable to validate against schema \\\"s.json#/nope\\\": Schema not found: s.json#/nope\",\n        \"schema\": \"s.json#/nope\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-type-list",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": [\"string\", \"integer\", \"null\"]}",
+                "c.yaml": "k: 1.5\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The data (object) must match the type: string, integer, null\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 0,
+                        "valid": false,
+                        "message": "The data (object) must match the type: string, integer, null",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 0,\n        \"valid\": false,\n        \"message\": \"The data (object) must match the type: string, integer, null\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-schema-upper-limits",
+            "op": "lint",
+            "files": {
+                "s.json": "{\"type\": \"object\", \"properties\": {\"a\": {\"type\": \"string\", \"maxLength\": 2}, \"b\": {\"maximum\": 10}, \"c\": {\"type\": \"number\", \"exclusiveMinimum\": 1}, \"d\": {\"type\": \"array\", \"maxItems\": 1}, \"e\": {\"type\": \"object\", \"maxProperties\": 1}, \"f\": {\"type\": \"integer\", \"minimum\": 1.5}}}",
+                "c.yaml": "a: long\nb: 12\nc: 1\nd: [1, 2]\ne: {x: 1, y: 2}\nf: 1\n"
+            },
+            "targets": [
+                "c.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "schema": "s.json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"a: Maximum string length is 2, found 4\\nb: Number must be lower than or equal to 10\\nc: Number must be greater than 1\\nd: Array should have at most 1 items, 2 found\\ne: Object must have at most 1 properties, 2 found\\nf: Number must be greater than or equal to 1.5\",\n        \"schema\": \"s.json\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "c.yaml",
+                        "line": 1,
+                        "valid": false,
+                        "message": "a: Maximum string length is 2, found 4\nb: Number must be lower than or equal to 10\nc: Number must be greater than 1\nd: Array should have at most 1 items, 2 found\ne: Object must have at most 1 properties, 2 found\nf: Number must be greater than or equal to 1.5",
+                        "schema": "s.json"
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"c.yaml\",\n        \"line\": 1,\n        \"valid\": false,\n        \"message\": \"a: Maximum string length is 2, found 4\\nb: Number must be lower than or equal to 10\\nc: Number must be greater than 1\\nd: Array should have at most 1 items, 2 found\\ne: Object must have at most 1 properties, 2 found\\nf: Number must be greater than or equal to 1.5\",\n        \"schema\": \"s.json\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-stdin-empty",
+            "op": "lint",
+            "targets": [
+                "-"
+            ],
+            "stdin": "",
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-stdin-invalid",
+            "op": "lint",
+            "targets": [
+                "-"
+            ],
+            "stdin": "a: 1\na: 2\n",
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "",
+                        "line": 2,
+                        "valid": false,
+                        "message": "Duplicate key \"a\" detected at line 2 (near \"a: 2\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"Duplicate key \\\"a\\\" detected at line 2 (near \\\"a: 2\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-stdin-tabs",
+            "op": "lint",
+            "targets": [
+                "-"
+            ],
+            "stdin": "a:\n\tb: 1\n",
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 1,
+                "stdout": "[\n    {\n        \"file\": \"\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"A YAML file cannot contain tabs as indentation at line 2 (near \\\"\\tb: 1\\\").\"\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "",
+                        "line": 2,
+                        "valid": false,
+                        "message": "A YAML file cannot contain tabs as indentation at line 2 (near \"\tb: 1\")."
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"\",\n        \"line\": 2,\n        \"valid\": false,\n        \"message\": \"A YAML file cannot contain tabs as indentation at line 2 (near \\\"\\tb: 1\\\").\"\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-stdin-valid",
+            "op": "lint",
+            "targets": [
+                "-"
+            ],
+            "stdin": "a: 1\n",
+            "options": {
+                "format": "json"
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        },
+        {
+            "id": "lint-verbose-valid",
+            "op": "lint",
+            "files": {
+                "good.yaml": "a: 1\n"
+            },
+            "targets": [
+                "good.yaml"
+            ],
+            "options": {
+                "format": "json",
+                "verbose": true
+            },
+            "out": {
+                "ok": true,
+                "exit_code": 0,
+                "stdout": "[\n    {\n        \"file\": \"good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n",
+                "stderr": "",
+                "json": [
+                    {
+                        "file": "good.yaml",
+                        "valid": true,
+                        "schema": null
+                    }
+                ],
+                "json_text": "[\n    {\n        \"file\": \"good.yaml\",\n        \"valid\": true,\n        \"schema\": null\n    }\n]\n"
+            }
+        }
+    ]
+}
