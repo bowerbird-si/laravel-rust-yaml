@@ -28,6 +28,15 @@
     {"id": "dump-tagged-value-scalar-and-map", "op": "dump", "inline": 3, "indent": 2, "input": {"t": "map", "v": [{"k": "a", "v": {"t": "tagged", "tag": "custom", "v": {"t": "str", "v": "val"}}}, {"k": "b", "v": {"t": "tagged", "tag": "service", "v": {"t": "map", "v": [{"k": "id", "v": {"t": "int", "v": 1}}]}}}]}},
     {"id": "dump-tagged-multiline-literal", "op": "dump", "inline": 3, "indent": 2, "input": {"t": "map", "v": [{"k": "q", "v": {"t": "tagged", "tag": "sql", "v": {"t": "str", "v": "SELECT 1\nFROM dual"}}}]}, "flags": ["DUMP_MULTI_LINE_LITERAL_BLOCK"]},
     {"id": "dump-invalid-indent-zero-error", "op": "dump", "indent": 0, "input": {"t": "str", "v": "a"}},
-    {"id": "dump-invalid-indent-negative-error", "op": "dump", "indent": -2, "input": {"t": "str", "v": "a"}}
+    {"id": "dump-invalid-indent-negative-error", "op": "dump", "indent": -2, "input": {"t": "str", "v": "a"}},
+    {"id": "dump-string-backslash-plain", "op": "dump", "input": {"t": "str", "v": "C:\\path\\file"}},
+    {"id": "dump-string-quotes-and-backslash", "op": "dump", "input": {"t": "str", "v": "say \"hi\" \\ bye"}},
+    {"id": "dump-string-backslash-both-quotes", "op": "dump", "input": {"t": "str", "v": "it's \"q\" \\"}},
+    {"id": "dump-string-backslash-control", "op": "dump", "input": {"t": "str", "v": "a\\b\u0001c"}},
+    {"id": "dump-string-backslash-non-breaking-space", "op": "dump", "input": {"t": "str", "v": "a\\b c"}},
+    {"id": "dump-string-backslash-force-double-quotes", "op": "dump", "input": {"t": "str", "v": "C:\\path\\file"}, "flags": ["DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES"]},
+    {"id": "dump-string-backslash-and-newline-escapes", "op": "dump", "input": {"t": "str", "v": "\\n is not a newline, \u001b[0m ends it"}},
+    {"id": "dump-numeric-key-as-string-nested", "op": "dump", "input": {"t": "map", "v": [{"k": "codes", "v": {"t": "map", "v": [{"k": 200, "v": {"t": "str", "v": "ok"}}, {"k": 404, "v": {"t": "str", "v": "missing"}}]}}]}, "flags": ["DUMP_NUMERIC_KEY_AS_STRING"], "inline": 1},
+    {"id": "dump-numeric-key-nested-default", "op": "dump", "input": {"t": "map", "v": [{"k": "codes", "v": {"t": "map", "v": [{"k": 200, "v": {"t": "str", "v": "ok"}}, {"k": 404, "v": {"t": "str", "v": "missing"}}]}}]}, "inline": 1}
   ]
 }

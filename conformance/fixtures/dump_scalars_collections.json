@@ -783,6 +783,168 @@
                     "message": "The indentation must be greater than zero."
                 }
             }
+        },
+        {
+            "id": "dump-string-backslash-plain",
+            "op": "dump",
+            "input": {
+                "t": "str",
+                "v": "C:\\path\\file"
+            },
+            "out": {
+                "ok": true,
+                "yaml": "'C:\\path\\file'"
+            }
+        },
+        {
+            "id": "dump-string-quotes-and-backslash",
+            "op": "dump",
+            "input": {
+                "t": "str",
+                "v": "say \"hi\" \\ bye"
+            },
+            "out": {
+                "ok": true,
+                "yaml": "'say \"hi\" \\ bye'"
+            }
+        },
+        {
+            "id": "dump-string-backslash-both-quotes",
+            "op": "dump",
+            "input": {
+                "t": "str",
+                "v": "it's \"q\" \\"
+            },
+            "out": {
+                "ok": true,
+                "yaml": "'it''s \"q\" \\'"
+            }
+        },
+        {
+            "id": "dump-string-backslash-control",
+            "op": "dump",
+            "input": {
+                "t": "str",
+                "v": "a\\b\u0001c"
+            },
+            "out": {
+                "ok": true,
+                "yaml": "!!binary YVxiAWM="
+            }
+        },
+        {
+            "id": "dump-string-backslash-non-breaking-space",
+            "op": "dump",
+            "input": {
+                "t": "str",
+                "v": "a\\b c"
+            },
+            "out": {
+                "ok": true,
+                "yaml": "\"a\\\\b\\_c\""
+            }
+        },
+        {
+            "id": "dump-string-backslash-force-double-quotes",
+            "op": "dump",
+            "input": {
+                "t": "str",
+                "v": "C:\\path\\file"
+            },
+            "flags": [
+                "DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES"
+            ],
+            "out": {
+                "ok": true,
+                "yaml": "\"C:\\\\path\\\\file\""
+            }
+        },
+        {
+            "id": "dump-string-backslash-and-newline-escapes",
+            "op": "dump",
+            "input": {
+                "t": "str",
+                "v": "\\n is not a newline, \u001b[0m ends it"
+            },
+            "out": {
+                "ok": true,
+                "yaml": "\"\\\\n is not a newline, \\e[0m ends it\""
+            }
+        },
+        {
+            "id": "dump-numeric-key-as-string-nested",
+            "op": "dump",
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "codes",
+                        "v": {
+                            "t": "map",
+                            "v": [
+                                {
+                                    "k": 200,
+                                    "v": {
+                                        "t": "str",
+                                        "v": "ok"
+                                    }
+                                },
+                                {
+                                    "k": 404,
+                                    "v": {
+                                        "t": "str",
+                                        "v": "missing"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "flags": [
+                "DUMP_NUMERIC_KEY_AS_STRING"
+            ],
+            "inline": 1,
+            "out": {
+                "ok": true,
+                "yaml": "codes: { '200': ok, '404': missing }\n"
+            }
+        },
+        {
+            "id": "dump-numeric-key-nested-default",
+            "op": "dump",
+            "input": {
+                "t": "map",
+                "v": [
+                    {
+                        "k": "codes",
+                        "v": {
+                            "t": "map",
+                            "v": [
+                                {
+                                    "k": 200,
+                                    "v": {
+                                        "t": "str",
+                                        "v": "ok"
+                                    }
+                                },
+                                {
+                                    "k": 404,
+                                    "v": {
+                                        "t": "str",
+                                        "v": "missing"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "inline": 1,
+            "out": {
+                "ok": true,
+                "yaml": "codes: { 200: ok, 404: missing }\n"
+            }
         }
     ]
 }

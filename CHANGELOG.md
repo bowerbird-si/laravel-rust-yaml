@@ -12,6 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Framework-free `laravel-rust-yaml-core` crate porting `symfony/yaml` v8.2.1: block and inline YAML parser, dumper, `Unescaper`, `Escaper`, `YamlDateTime`, `TaggedValue`, `ParseFlags`, `DumpFlags`, `ParserLimits`, `ConstantResolver`, `FileHeaderSchemaResolver`, `FileUri`, local-only `SchemaValidator` with YAML line locator, and `Linter` (`txt`, `json`, `github`, `gitlab`).
 - Laravel for Rust `0.4` adapter crate `laravel-rust-yaml` with `YamlConfig`, `YamlService`, `YamlServiceProvider`, and `yaml:lint` console command (`YamlLintCommand`).
-- 308 PHP-generated conformance fixtures across 9 groups, 73 of them running `symfony/yaml`'s `lint:yaml` itself (with `opis/json-schema` and `symfony/console`), and 4 `libFuzzer` targets with committed seed corpora.
+- 317 PHP-generated conformance fixtures across 9 groups, 73 of them running `symfony/yaml`'s `lint:yaml` itself (with `opis/json-schema` and `symfony/console`), and 4 `libFuzzer` targets with committed seed corpora.
 - Resource limits PHP doesn't have: `ParserLimits::max_aliased_bytes`, `ParserLimits::max_nested_bytes` (also `YAML_MAX_ALIASED_BYTES` and `YAML_MAX_NESTED_BYTES`), `Linter::lint_reader` and `Linter::lint_arguments` for bounded reads and for what a `lint:yaml` invocation names.
 - Package documentation under `docs/`, `docs/home.toml`, and `design/threat-model.md`.

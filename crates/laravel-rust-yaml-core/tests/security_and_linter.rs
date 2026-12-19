@@ -101,6 +101,14 @@ fn parse_file_reads_valid_yaml_and_reports_missing_file() {
     assert_eq!(err.kind(), ParseErrorKind::Io);
     assert!(err.to_string().contains("does not exist"));
 
+    // As in PHP, which checks is_file(): a directory is not a file.
+    let err = Yaml::parse_file(dir.path(), ParseFlags::NONE).expect_err("a directory must error");
+    assert_eq!(err.kind(), ParseErrorKind::Io);
+    assert_eq!(
+        err.to_string(),
+        format!("File \"{}\" does not exist.", dir.path().display())
+    );
+
     // Custom limits via parse_file_with_limits
     let nested = dir.path().join("nested.yaml");
     fs::write(&nested, "[[[[1]]]]\n").expect("write");
