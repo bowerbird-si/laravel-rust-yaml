@@ -4,8 +4,8 @@ use laravel_rust_yaml_core::{LintOptions, Linter, ParserLimits};
 use libfuzzer_sys::fuzz_target;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// The schema is written to its own file for every input: `$ref` targets outside that directory
-/// do not exist.
+// The schema is the input up to the first newline, the YAML the rest. The schema is written to a file
+// of its own for every input, in a fresh directory: a `$ref` to another file finds nothing.
 fuzz_target!(|data: &[u8]| {
     let Some(split) = data.iter().position(|&byte| byte == b'\n') else {
         return;

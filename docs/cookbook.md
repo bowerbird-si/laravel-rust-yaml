@@ -27,7 +27,7 @@ let err = parse_untrusted("a: &x [1, 2]\nb: *x\n").expect_err("aliases blocked")
 assert_eq!(err.kind(), ParseErrorKind::AliasesDisabled);
 ```
 
-**How it works and pitfalls:** `ParserLimits::validate` rejects `max_nesting_level == 0`. Passing `ParseFlags::EXCEPTION_ON_ALIAS` disables all alias resolution when your schema does not need anchors and aliases.
+**How it works and pitfalls:** `ParserLimits::validate` rejects `max_nesting_level == 0`, and `max_nested_bytes` or `max_aliased_bytes` set to `0`. Passing `ParseFlags::EXCEPTION_ON_ALIAS` disables all alias resolution when your schema does not need anchors and aliases.
 
 ## 2. Dump human-readable config with literal blocks and compact sequences
 

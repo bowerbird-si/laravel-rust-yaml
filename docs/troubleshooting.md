@@ -22,6 +22,21 @@ Common YAML parse, dump, and schema validation failures, what causes them, and h
 - **Cause:** Input exceeded `ParserLimits::max_nesting_level` (default `128`), `max_aliases_for_collections` (default `128`), `max_aliased_nodes` (default `100_000`), `max_nodes` (default `250_000`), or `max_input_bytes` (default `16 MiB`).
 - **Fix:** For trusted, deeply nested documents, raise the specific bound via `Parser::with_limits` or `YAML_MAX_*` environment variables. Keep strict limits for untrusted input.
 
+## `Maximum number of nested block bytes ... exceeded` or `Maximum number of bytes expanded by aliases ... exceeded`
+
+- **Cause:** The document is large and deeply nested, so the blocks the parser builds for its nested collections add up past `max_nested_bytes` (default `128 MiB`, a block costing its bytes plus 64 per line); or its aliases copy more than `max_aliased_bytes` (default `64 MiB`). PHP has neither limit.
+- **Fix:** Raise `YAML_MAX_NESTED_BYTES` or `YAML_MAX_ALIASED_BYTES`, or `ParserLimits::max_nested_bytes` or `ParserLimits::max_aliased_bytes` in `Parser::with_limits`. A document that takes these limits is unusually large or adversarial: check which before raising them.
+
+## `Maximum schema validation depth of 128 exceeded` or `Maximum number of schema checks (1000000) exceeded`
+
+- **Cause:** A schema chains `$ref` more than 128 levels deep, or stacks `anyOf`, `oneOf`, `allOf` and `$ref` so that validating one file needs more than a million checks. The file is reported invalid: a check that could not run never counts as passed.
+- **Fix:** Simplify the schema: inline long `$ref` chains and share repeated branches through `$defs`. At most 100 violations are reported per file, as in PHP.
+
+## A file passes `yaml:lint` here that PHP's `lint:yaml` fails
+
+- **Cause:** Its schema uses a keyword the port does not check yet: `pattern`, `format`, `if`, `patternProperties`, `propertyNames`, `multipleOf`, `contains` or another listed under `schema.validator.keywords` in `parity.toml`. The keyword is ignored.
+- **Fix:** Keep those files on PHP's `lint:yaml` until the keyword lands, and watch the package's changelog.
+
 ## `The Yaml::DUMP_NULL_AS_EMPTY and Yaml::DUMP_NULL_AS_TILDE flags cannot be used together`
 
 - **Cause:** Both `DumpFlags::NULL_AS_EMPTY` and `DumpFlags::NULL_AS_TILDE` were passed to `Yaml::dump` or `Dumper::dump`.
