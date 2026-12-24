@@ -5,7 +5,7 @@ Install `laravel-rust-yaml`, parse and dump your first YAML document, and regist
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024)
-- Laravel for Rust `0.4` (optional: depend on `laravel-rust-yaml-core` directly if you do not use the framework)
+- Laravel for Rust `0.5` (optional: depend on `laravel-rust-yaml-core` directly if you do not use the framework)
 
 ## Install
 

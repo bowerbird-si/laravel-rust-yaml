@@ -12,7 +12,7 @@ It reproduces the parsed values, dumped YAML text and error messages of `symfony
 
 ```toml
 [dependencies]
-laravel-rust-yaml = "0.1"
+laravel-rust-yaml = "0.2"
 ```
 
 ```rust
@@ -74,7 +74,7 @@ Use `laravel-rust-yaml-core` for framework-free projects or `laravel-rust-yaml` 
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-yaml` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-yaml` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 | `laravel-rust-yaml-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

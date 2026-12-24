@@ -8,6 +8,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+Requires `laravel-rust` 0.5 (was 0.4).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.5 (was 0.4).
+
+### Added
+
+- A `Provenance` section in `README.md` and a paragraph in `NOTICE` say that the schema validator is an independent implementation of what `lint:yaml` does with `opis/json-schema` (Apache-2.0): no code, data or table of that project is included.
+
+### Fixed
+
+- The install lines and requirement lines in `README.md` and the guides name the current versions.
+
+### Migration from 0.1
+
+Update your dependencies in `Cargo.toml`.
+
+Before:
+
+```toml
+[dependencies]
+laravel-rust-yaml = "0.1"
+```
+
+After:
+
+```toml
+[dependencies]
+laravel-rust-yaml = "0.2"
+```
+
 ## [0.1.0] - 2026-12-19
 
 ### Added
