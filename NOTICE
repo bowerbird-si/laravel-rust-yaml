@@ -4,6 +4,11 @@ Copyright (c) 2026 Bowerbird SI. MIT License (see LICENSE).
 This software reproduces the behaviour of, and includes code translated from, the following project.
 That code remains under the project's licence, whose notice follows.
 
+The schema validator is an independent implementation of what symfony/yaml's lint:yaml command does,
+written from that command's output in the conformance fixtures. The command validates with
+opis/json-schema 2.6.3 (Apache-2.0, https://github.com/opis/json-schema). No code, data or table of
+that project is included here.
+
 --------------------------------------------------------------------------------
 symfony/yaml v8.2.1
 https://github.com/symfony/yaml

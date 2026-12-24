@@ -59,6 +59,12 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 - **`lint.formats`:** the JSON report, the GitHub annotations and the exit codes are PHP's, except that PHP escapes non-ASCII characters in JSON as `\uXXXX`. The text report keeps PHP's wording but lays it out as plain lines instead of console blocks, and a GitLab fingerprint is the port's own 64-bit hash.
 - **Limits PHP doesn't have:** input over 16 MiB, more than 250,000 nodes, more than 128 MiB of nested block text or more than 64 MiB copied for aliases is rejected. Aliases to scalars count toward the last limit, where PHP counts only aliases to collections. A schema `$ref` chain stops at 128 levels and a schema at a million checks: a file past either is reported invalid.
 
+## Provenance
+
+The parser, the dumper, the escapes and the schema header resolver are translated from `symfony/yaml` 8.2.1 (MIT). [`NOTICE`](NOTICE) keeps its licence.
+
+`symfony/yaml`'s `lint:yaml` command validates schemas with `opis/json-schema` (Apache-2.0). `SchemaValidator` is an independent implementation of what that command does: it was written from the fixtures the command generates, which record its output, and reproduces their messages. No code, data or table was copied, translated or adapted from `opis/json-schema`.
+
 ## Installation and configuration
 
 Use `laravel-rust-yaml-core` for framework-free projects or `laravel-rust-yaml` to register `YamlServiceProvider`, `YamlConfig` (`YAML_*` environment settings), `YamlService`, and the `yaml:lint` command. See the [guide](https://oss.bowerbird.si/yaml/docs/) for full setup, cookbook recipes, configuration, and security notes.
