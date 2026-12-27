@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
+Requires `laravel-rust` 0.7 (was 0.5).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.7 (was 0.5).
+
+### Migration from 0.2
+Update your dependencies in `Cargo.toml`.
+Before:
+
+```toml
+[dependencies]
+laravel-rust-yaml = "0.2"
+```
+
+After:
+
+```toml
+[dependencies]
+laravel-rust-yaml = "0.3"
+```
+
 ## [0.2.0] - 2026-12-24
 
 Requires `laravel-rust` 0.5 (was 0.4).
