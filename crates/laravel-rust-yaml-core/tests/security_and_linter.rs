@@ -630,3 +630,195 @@ fn linter_reads_no_more_than_its_input_limit() {
         .expect("lint a stream");
     assert!(result.valid);
 }
+
+#[test]
+fn schema_rules() {
+    let dir = TempDir::new().unwrap();
+    let mut options = LintOptions::default();
+    let path = dir.path().join("rule.json");
+    options.schema = Some(path.to_string_lossy().into_owned());
+    let linter = Linter::new(options);
+    for (input, rule, message) in [
+        ("abc", r##"{"pattern":"^a"}"##, ""),
+        (
+            "abc",
+            r##"{"pattern":"^b"}"##,
+            "The string should match pattern: ^b",
+        ),
+        (
+            "abc",
+            r##"{"pattern":"["}"##,
+            "Invalid or unsupported schema pattern",
+        ),
+        (
+            "a: 1",
+            r##"{"patternProperties":{"^a":{"type":"string"}},"additionalProperties":false}"##,
+            "a: The data (integer) must match the type: string",
+        ),
+        (
+            "a: test",
+            r##"{"patternProperties":{"^a":{"type":"string"}},"additionalProperties":false}"##,
+            "",
+        ),
+        (
+            "[a, 2]",
+            r##"{"contains":{"type":"integer"},"minContains":2}"##,
+            "At least 2 array items must match schema",
+        ),
+        ("3", r##"{"multipleOf":2}"##, "Number must be a multiple of 2"),
+        ("0.3", r##"{"multipleOf":0.1}"##, ""),
+        (
+            "1",
+            r##"{"type":12}"##,
+            "type can only be a string or an array of string",
+        ),
+        ("1", r##"{"type":"bad"}"##, "type contains invalid json type: bad"),
+        (
+            "1",
+            r##"{"multipleOf":0}"##,
+            "multipleOf must be greater than zero",
+        ),
+        (
+            "a: 1",
+            r##"{"propertyNames":{"minLength":2}}"##,
+            "Minimum string length is 2, found 1",
+        ),
+        (
+            "a: 1",
+            r##"{"dependentRequired":{"a":["b","c"]}}"##,
+            "'b' property is required by 'a' property",
+        ),
+        (
+            "a: 1",
+            r##"{"dependentSchemas":{"a":{"required":["b"]}}}"##,
+            "The required properties (b) are missing",
+        ),
+        (
+            "2",
+            r##"{"if":{"type":"integer"},"then":{"minimum":3}}"##,
+            "Number must be greater than or equal to 3",
+        ),
+        (
+            "abc",
+            r##"{"if":{"type":"integer"},"else":{"minLength":4}}"##,
+            "Minimum string length is 4",
+        ),
+        (
+            "[1,2]",
+            r##"{"contains":{"type":"string"}}"##,
+            "The data (integer) must match the type: string",
+        ),
+        ("[a,2]", r##"{"contains":{"type":"integer"}}"##, ""),
+        (
+            "[1,2]",
+            r##"{"contains":{"type":"integer"},"maxContains":1}"##,
+            "At most 1 array items must match schema",
+        ),
+        (
+            "[1,2]",
+            r##"{"prefixItems":[{"type":"integer"}],"items":false}"##,
+            "Array must be empty",
+        ),
+        (
+            "[1,a]",
+            r##"{"prefixItems":[{"type":"integer"}],"items":{"type":"string"}}"##,
+            "",
+        ),
+        ("a: 1", r##"{"$ref":"#"}"##, ""),
+    ] {
+        fs::write(&path, rule).unwrap();
+        let result = linter.lint_str(input, Some("test.yaml")).unwrap();
+        assert_eq!(result.valid, message.is_empty(), "{input} {rule}: {result:?}");
+        assert!(
+            result.message.as_deref().unwrap_or("").contains(message),
+            "{rule}: {result:?}"
+        );
+    }
+}
+
+#[test]
+fn lint_details() {
+    use laravel_rust_yaml_core::{FileHeaderSchemaResolver, LintReport};
+    assert_eq!(locate_line("\u{a0}name: a", "/name"), 0);
+    assert_eq!(locate_line("\u{b}name: a", "/name"), 1);
+    assert_eq!(locate_line("\"a.b\": a", "/a.b"), 1);
+    assert_eq!(
+        FileHeaderSchemaResolver::new().resolve("#yaml-language-server:$schema=x", None),
+        None
+    );
+    let dir = TempDir::new().unwrap();
+    let mut options = LintOptions::default();
+    options.display_correct_files = true;
+    options.schema = Some(schema_path(&dir, "rule.json", "{}"));
+    let linter = Linter::new(options);
+    for input in ["a: [", "2026-06-15: a\n\"2026-06-15\": b\n"] {
+        let file = linter.lint_str(input, Some("é🌿\u{2028}")).unwrap();
+        assert!(!file.valid && file.schema.is_none(), "{file:?}");
+        let report = LintReport { files: vec![file] };
+        let json = linter.format_report(&report, LintFormat::Json).unwrap();
+        assert!(json.contains(r"\u00e9\ud83c\udf3f\u2028") && !json.contains("\"schema\""));
+        let text = linter.format_report(&report, LintFormat::Txt).unwrap();
+        assert!(
+            !text.contains("(no schema)") && !text.contains("validated against"),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn collection_node_accounting() {
+    let parser = Parser::with_limits(ParserLimits::new().with_max_nodes(2)).unwrap();
+    for input in [
+        "- a\n- b\n- c\n- [",
+        "a: a\nb: b\nc: c\nd: [",
+        "[1,2,3, *unknown]",
+        "{a: 1, b: 2, c: 3, d: *unknown}",
+    ] {
+        assert_eq!(
+            parser.parse(input, ParseFlags::NONE).unwrap_err().kind(),
+            ParseErrorKind::MaxNodesExceeded,
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn parser_and_value_boundaries() {
+    use laravel_rust_yaml_core::{Dumper, YamlDateTime};
+    let date = YamlDateTime::from_parts(i32::MAX, 12, 31, 0, 0, 0, 0, 0).unwrap();
+    assert_eq!(date.year(), i32::MAX);
+    assert!(YamlDateTime::from_parts(i32::MAX, 12, 32, 0, 0, 0, 0, 0).is_err());
+    let value = Yaml::parse("[1]", ParseFlags::NONE).unwrap();
+    assert_eq!(
+        Dumper::default()
+            .dump(&value, i32::MIN, 0, DumpFlags::NONE)
+            .unwrap(),
+        "[1]"
+    );
+    let mut map = YamlMapping::new();
+    map.insert(1_i64, YamlValue::Null);
+    map.insert("1", value.clone());
+    assert_eq!(map.get_str("1"), Some(&value));
+    assert_eq!(map.get_int(1), Some(&YamlValue::Null));
+    std::thread::Builder::new()
+        .stack_size(2 * 1024 * 1024)
+        .spawn(|| {
+            Yaml::parse(&deeply_nested(127, "a"), ParseFlags::NONE).unwrap();
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn lint_directory_aliases_once() {
+    let dir = TempDir::new().unwrap();
+    let folder = dir.path().join("first");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("file.yml"), "a: test").unwrap();
+    std::os::unix::fs::symlink(&folder, dir.path().join("second")).unwrap();
+    let report = Linter::default().lint_paths(&[dir.path()]).unwrap();
+    assert_eq!(report.files.len(), 1);
+    assert!(report.files[0].file.as_ref().unwrap().ends_with("first/file.yml"));
+}

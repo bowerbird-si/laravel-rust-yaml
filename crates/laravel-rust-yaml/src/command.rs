@@ -33,11 +33,11 @@ pub struct YamlLintCommand {
     pub parse_tags: bool,
 
     /// Fail when a declared schema cannot be loaded locally.
-    #[arg(long = "check-schema")]
+    #[arg(long = "check-schema", overrides_with = "no_check_schema")]
     pub check_schema: bool,
 
     /// Skip JSON Schema validation and check YAML syntax only.
-    #[arg(long = "no-check-schema")]
+    #[arg(long = "no-check-schema", overrides_with = "check_schema")]
     pub no_check_schema: bool,
 
     /// Local JSON Schema file to validate all linted files against.

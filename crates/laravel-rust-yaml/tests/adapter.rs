@@ -167,3 +167,15 @@ fn yaml_lint_command_handles_stdin_files_formats_and_schemas() {
     };
     assert!(cmd_conflict.run_with_stdin(&service, None, false).is_err());
 }
+
+#[test]
+fn schema_flag_order() {
+    use laravel::console::clap::Parser;
+    for (first, last, enabled) in [
+        ("--check-schema", "--no-check-schema", false),
+        ("--no-check-schema", "--check-schema", true),
+    ] {
+        let cmd = YamlLintCommand::try_parse_from(["yaml:lint", first, last]).unwrap();
+        assert_eq!((cmd.check_schema, cmd.no_check_schema), (enabled, !enabled));
+    }
+}

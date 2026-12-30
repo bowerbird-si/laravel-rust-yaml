@@ -279,7 +279,7 @@ impl Linter {
                     line: Some(e.parsed_line()),
                     valid: false,
                     message: Some(e.to_string()),
-                    schema: Some(schema),
+                    schema: None,
                     unavailable_schema: None,
                 });
             }
@@ -501,7 +501,10 @@ impl Linter {
     }
 
     fn schema_comment(&self, info: &FileLintResult) -> String {
-        if !self.options.display_correct_files || !self.options.check_schema {
+        if !self.options.display_correct_files
+            || !self.options.check_schema
+            || (!info.valid && info.schema.is_none())
+        {
             return String::new();
         }
         if let Some(ref schema) = info.schema {
@@ -577,7 +580,9 @@ fn format_json(report: &LintReport, schema_checked: bool) -> Result<String, Yaml
     rows.serialize(&mut serializer)
         .map_err(|e| YamlError::Io(e.to_string()))?;
     bytes.push(b'\n');
-    String::from_utf8(bytes).map_err(|e| YamlError::Io(e.to_string()))
+    String::from_utf8(bytes)
+        .map(escape_json)
+        .map_err(|e| YamlError::Io(e.to_string()))
 }
 
 fn format_gitlab(report: &LintReport) -> Result<String, YamlError> {
@@ -621,7 +626,7 @@ fn format_gitlab(report: &LintReport) -> Result<String, YamlError> {
     }
 
     serde_json::to_string_pretty(&issues)
-        .map(|s| format!("{s}\n"))
+        .map(|s| escape_json(format!("{s}\n")))
         .map_err(|e| YamlError::Io(e.to_string()))
 }
 
@@ -652,13 +657,18 @@ fn collect_yaml_files(path: &Path) -> Result<Vec<PathBuf>, YamlError> {
         return Ok(vec![path.to_path_buf()]);
     }
     let mut out = Vec::new();
-    walk_dir(path, &mut out, 0)?;
+    walk_dir(path, &mut out, &mut HashSet::new(), 0)?;
     out.sort();
     Ok(out)
 }
 
-fn walk_dir(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) -> Result<(), YamlError> {
-    if depth > 64 {
+fn walk_dir(
+    dir: &Path,
+    out: &mut Vec<PathBuf>,
+    seen: &mut HashSet<PathBuf>,
+    depth: usize,
+) -> Result<(), YamlError> {
+    if depth > 64 || !seen.insert(dir.canonicalize().map_err(|e| YamlError::Io(e.to_string()))?) {
         return Ok(());
     }
     let entries = fs::read_dir(dir).map_err(|_| {
@@ -667,14 +677,33 @@ fn walk_dir(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) -> Result<(), Yaml
             dir.display()
         ))
     })?;
+    let mut entries = entries
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| YamlError::Io(e.to_string()))?;
+    entries.sort_by_key(std::fs::DirEntry::file_name);
     for entry in entries {
-        let entry = entry.map_err(|e| YamlError::Io(e.to_string()))?;
         let p = entry.path();
         if p.is_dir() {
-            walk_dir(&p, out, depth + 1)?;
+            walk_dir(&p, out, seen, depth + 1)?;
         } else if p.is_file() && matches!(p.extension().and_then(|e| e.to_str()), Some("yml" | "yaml")) {
             out.push(p);
         }
     }
     Ok(())
+}
+
+fn escape_json(text: String) -> String {
+    use std::fmt::Write;
+    if text.is_ascii() {
+        return text;
+    }
+    let mut result = String::with_capacity(text.len());
+    for unit in text.encode_utf16() {
+        if unit < 128 {
+            result.push(unit as u8 as char);
+        } else {
+            let _ = write!(result, "\\u{unit:04x}");
+        }
+    }
+    result
 }

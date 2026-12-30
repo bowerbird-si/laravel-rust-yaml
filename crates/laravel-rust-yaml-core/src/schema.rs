@@ -19,8 +19,7 @@ use crate::value::YamlValue;
 const MAX_SCHEMA_BYTES: u64 = 4 * 1024 * 1024;
 /// Maximum depth of nested schema checks. A schema file cannot nest deeper than 127 levels, so a
 /// longer chain only comes from `$ref` hops and stacked `anyOf`, `oneOf`, `allOf` and `not`. A deeper
-/// check fails closed instead of being reported as valid. Each level needs about 10 KiB of stack in
-/// a debug build and 2 KiB in release.
+/// check fails closed instead of being reported as valid.
 const MAX_SCHEMA_DEPTH: usize = 128;
 /// Maximum number of schema checks for one document. A schema that multiplies its checks through
 /// `anyOf`, `oneOf`, `allOf` or `$ref` stops here and the document is reported as invalid.
@@ -43,6 +42,7 @@ struct RefChain<'a> {
     loaded_bytes: u64,
     /// Schema checks made so far.
     steps: usize,
+    patterns: HashMap<String, Rc<regex::Regex>>,
 }
 
 impl<'a> RefChain<'a> {
@@ -53,7 +53,29 @@ impl<'a> RefChain<'a> {
             documents: HashMap::new(),
             loaded_bytes: 0,
             steps: 0,
+            patterns: HashMap::new(),
         }
+    }
+
+    fn pattern(&mut self, source: &str) -> Result<Rc<regex::Regex>, SchemaError> {
+        if let Some(rx) = self.patterns.get(source) {
+            return Ok(Rc::clone(rx));
+        }
+        let invalid = |detail: &str| SchemaError::InvalidSchema {
+            schema: self.display_schema.to_owned(),
+            detail: detail.to_owned(),
+        };
+        if source.len() > 512 || self.patterns.len() >= 64 {
+            return Err(invalid("Schema pattern limit exceeded"));
+        }
+        let rx = regex::RegexBuilder::new(source)
+            .size_limit(256 * 1024)
+            .dfa_size_limit(256 * 1024)
+            .build()
+            .map_err(|_| invalid("Invalid or unsupported schema pattern"))?;
+        let rx = Rc::new(rx);
+        self.patterns.insert(source.to_owned(), Rc::clone(&rx));
+        Ok(rx)
     }
 
     /// Starts following a `$ref` target. Returns `false` when it is already being followed.
@@ -273,13 +295,13 @@ fn match_header(content: &str) -> Option<String> {
         }
 
         if let Some(after_hash) = trimmed.strip_prefix('#') {
-            let after_ws = after_hash.trim_start_matches(|c: char| c.is_whitespace());
+            let after_ws = after_hash.trim_start_matches(pcre_space);
             if after_ws.len() == after_hash.len() {
                 continue;
             }
             let is_yls = after_ws
                 .strip_prefix("yaml-language-server")
-                .is_some_and(|r| r.trim_start_matches(|c: char| c.is_whitespace()).starts_with(':'));
+                .is_some_and(|r| r.trim_start_matches(pcre_space).starts_with(':'));
             let is_short = after_ws.starts_with("$schema:");
             if is_yls || is_short {
                 return extract_schema_location(trimmed);
@@ -297,10 +319,10 @@ fn extract_schema_location(line: &str) -> Option<String> {
         r
     } else {
         let r = after.strip_prefix(':')?;
-        r.trim_start_matches(|c: char| c.is_whitespace() && c != '\r' && c != '\n')
+        r.trim_start_matches(|c: char| pcre_space(c) && c != '\r' && c != '\n')
     };
 
-    let end = rest.find(|c: char| c.is_whitespace()).unwrap_or(rest.len());
+    let end = rest.find(pcre_space).unwrap_or(rest.len());
     if end == 0 {
         None
     } else {
@@ -498,9 +520,10 @@ impl SchemaValidator {
             content.map_or_else(Vec::new, |c| c.split('\n').map(str::to_owned).collect());
         let violations: Vec<SchemaViolation> = raw_errors
             .into_iter()
+            .take(MAX_VIOLATIONS)
             .map(|(pointer, msg)| {
                 let property = pointer.trim_matches('/');
-                let formatted = if property.is_empty() {
+                let formatted = if property.is_empty() || property == "0" {
                     msg
                 } else {
                     format!("{}: {msg}", property.replace('/', "."))
@@ -606,6 +629,33 @@ fn validate_node(
     active_refs: &mut RefChain<'_>,
     errors: &mut Vec<(String, String)>,
 ) -> Result<(), SchemaError> {
+    stacker::maybe_grow(128 * 1024, 2 * 1024 * 1024, || {
+        validate_node_inner(
+            data,
+            schema,
+            root_doc,
+            base_file,
+            display_schema,
+            pointer,
+            depth,
+            active_refs,
+            errors,
+        )
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_node_inner(
+    data: &JsonValue,
+    schema: &JsonValue,
+    root_doc: &JsonValue,
+    base_file: &Path,
+    display_schema: &str,
+    pointer: &str,
+    depth: usize,
+    active_refs: &mut RefChain<'_>,
+    errors: &mut Vec<(String, String)>,
+) -> Result<(), SchemaError> {
     active_refs.tick()?;
     if depth > MAX_SCHEMA_DEPTH {
         return Err(SchemaError::InvalidSchema {
@@ -652,6 +702,42 @@ fn validate_node(
         return Ok(());
     }
 
+    let invalid = |detail: String| SchemaError::InvalidSchema {
+        schema: display_schema.to_owned(),
+        detail,
+    };
+    if let Some(types) = obj.get("type") {
+        let names = match types {
+            JsonValue::String(_) => std::slice::from_ref(types),
+            JsonValue::Array(a) if a.is_empty() => {
+                return Err(invalid("type cannot be an empty array".into()));
+            }
+            JsonValue::Array(a) => a.as_slice(),
+            _ => return Err(invalid("type can only be a string or an array of string".into())),
+        };
+        for name in names {
+            if !matches!(
+                name.as_str(),
+                Some("integer" | "number" | "boolean" | "array" | "object" | "null" | "string")
+            ) {
+                return Err(invalid(format!(
+                    "type contains invalid json type: {}",
+                    name.as_str().map_or_else(|| name.to_string(), str::to_owned)
+                )));
+            }
+        }
+    }
+    if let Some(divisor) = obj.get("multipleOf") {
+        let n = divisor
+            .as_f64()
+            .ok_or_else(|| invalid("multipleOf must be a valid number (integer or float)".into()))?;
+        if n <= 0.0 {
+            return Err(invalid("multipleOf must be greater than zero".into()));
+        }
+    }
+    if obj.get("items").is_some_and(JsonValue::is_array) {
+        return Err(invalid("items must contain a valid json schema".into()));
+    }
     // type
     if let Some(type_val) = obj.get("type") {
         let matches = match type_val {
@@ -699,6 +785,14 @@ fn validate_node(
 
     // String keywords
     if let JsonValue::String(s) = data {
+        if let Some(pattern) = obj.get("pattern").and_then(JsonValue::as_str)
+            && !active_refs.pattern(pattern)?.is_match(s)
+        {
+            errors.push((
+                pointer.to_owned(),
+                format!("The string should match pattern: {pattern}"),
+            ));
+        }
         let char_len = s.chars().count();
         if let Some(min_len) = obj.get("minLength").and_then(JsonValue::as_u64)
             && (char_len as u64) < min_len
@@ -720,6 +814,15 @@ fn validate_node(
 
     // Numeric keywords
     if let Some(num) = data.as_f64() {
+        if let Some(divisor) = obj.get("multipleOf").and_then(JsonValue::as_f64) {
+            let q = num / divisor;
+            if !q.is_finite() || (q - q.round()).abs() > f64::EPSILON * q.abs() {
+                errors.push((
+                    pointer.to_owned(),
+                    format!("Number must be a multiple of {}", php_number(&obj["multipleOf"])),
+                ));
+            }
+        }
         if let Some(min) = obj.get("minimum").and_then(JsonValue::as_f64)
             && num < min
         {
@@ -801,6 +904,59 @@ fn validate_node(
             }
         }
 
+        if let Some(names) = obj.get("propertyNames") {
+            let before = errors.len();
+            for key in map.keys() {
+                validate_node(
+                    &JsonValue::String(key.clone()),
+                    names,
+                    root_doc,
+                    base_file,
+                    display_schema,
+                    pointer,
+                    depth + 1,
+                    active_refs,
+                    errors,
+                )?;
+                if errors.len() > before {
+                    break;
+                }
+            }
+        }
+        if let Some(required) = obj.get("dependentRequired").and_then(JsonValue::as_object) {
+            for (key, names) in required {
+                if map.contains_key(key)
+                    && let Some(dep) = names
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(JsonValue::as_str)
+                        .find(|dep| !map.contains_key(*dep))
+                {
+                    errors.push((
+                        pointer.to_owned(),
+                        format!("'{dep}' property is required by '{key}' property"),
+                    ));
+                }
+            }
+        }
+        if let Some(schemas) = obj.get("dependentSchemas").and_then(JsonValue::as_object) {
+            for (key, rule) in schemas {
+                if map.contains_key(key) {
+                    validate_node(
+                        data,
+                        rule,
+                        root_doc,
+                        base_file,
+                        display_schema,
+                        pointer,
+                        depth + 1,
+                        active_refs,
+                        errors,
+                    )?;
+                }
+            }
+        }
         // Declared properties in the order the schema lists them, then every other property.
         let props = obj.get("properties").and_then(JsonValue::as_object);
         let additional = obj.get("additionalProperties");
@@ -822,9 +978,34 @@ fn validate_node(
                 }
             }
         }
+        let mut matched = HashSet::new();
+        if let Some(patterns) = obj.get("patternProperties").and_then(JsonValue::as_object) {
+            for (source, rule) in patterns {
+                let rx = active_refs.pattern(source)?;
+                for (key, value) in map {
+                    active_refs.tick()?;
+                    if rx.is_match(key) {
+                        matched.insert(key);
+                        validate_node(
+                            value,
+                            rule,
+                            root_doc,
+                            base_file,
+                            display_schema,
+                            &append_pointer(pointer, key),
+                            depth + 1,
+                            active_refs,
+                            errors,
+                        )?;
+                    }
+                }
+            }
+        }
         let extra: Vec<(&String, &JsonValue)> = map
             .iter()
-            .filter(|(key, _)| !props.is_some_and(|declared| declared.contains_key(key.as_str())))
+            .filter(|(key, _)| {
+                !matched.contains(*key) && !props.is_some_and(|declared| declared.contains_key(key.as_str()))
+            })
             .collect();
         if !extra.is_empty() {
             match additional {
@@ -885,24 +1066,109 @@ fn validate_node(
                 }
             }
         }
-        if let Some(item_schema) = obj.get("items") {
+        let prefix = obj.get("prefixItems").and_then(JsonValue::as_array);
+        for (idx, item) in arr.iter().enumerate() {
+            let rule = if let Some(rule) = prefix.and_then(|rules| rules.get(idx)) {
+                rule
+            } else {
+                match obj.get("items") {
+                    None => break,
+                    Some(JsonValue::Bool(false)) => {
+                        errors.push((pointer.to_owned(), "Array must be empty".into()));
+                        break;
+                    }
+                    Some(rule) => rule,
+                }
+            };
+            validate_node(
+                item,
+                rule,
+                root_doc,
+                base_file,
+                display_schema,
+                &append_pointer(pointer, &idx.to_string()),
+                depth + 1,
+                active_refs,
+                errors,
+            )?;
+        }
+        if let Some(rule) = obj.get("contains") {
+            let min = obj.get("minContains").and_then(JsonValue::as_u64).unwrap_or(1);
+            let max = obj.get("maxContains").and_then(JsonValue::as_u64);
+            let mut matches = 0u64;
+            let mut failures = Vec::new();
             for (idx, item) in arr.iter().enumerate() {
-                let child_ptr = append_pointer(pointer, &idx.to_string());
+                let mut attempt = Vec::new();
                 validate_node(
                     item,
-                    item_schema,
+                    rule,
                     root_doc,
                     base_file,
                     display_schema,
-                    &child_ptr,
+                    &append_pointer(pointer, &idx.to_string()),
                     depth + 1,
                     active_refs,
-                    errors,
+                    &mut attempt,
                 )?;
+                if attempt.is_empty() {
+                    matches += 1;
+                } else if failures.len() < MAX_VIOLATIONS {
+                    failures.append(&mut attempt);
+                }
+            }
+            if let Some(max) = max
+                && matches > max
+            {
+                errors.push((
+                    pointer.to_owned(),
+                    format!("At most {max} array items must match schema"),
+                ));
+            } else if (arr.len() as u64) < min {
+                errors.push((
+                    pointer.to_owned(),
+                    if min == 1 {
+                        "Array must not be empty".into()
+                    } else {
+                        format!("Array must have at least {min} items")
+                    },
+                ));
+            } else if matches < min && min > 1 {
+                errors.push((
+                    pointer.to_owned(),
+                    format!("At least {min} array items must match schema"),
+                ));
+            } else if matches < min {
+                errors.append(&mut failures);
             }
         }
     }
-
+    if let Some(condition) = obj.get("if") {
+        let mut attempt = Vec::new();
+        validate_node(
+            data,
+            condition,
+            root_doc,
+            base_file,
+            display_schema,
+            pointer,
+            depth + 1,
+            active_refs,
+            &mut attempt,
+        )?;
+        if let Some(rule) = obj.get(if attempt.is_empty() { "then" } else { "else" }) {
+            validate_node(
+                data,
+                rule,
+                root_doc,
+                base_file,
+                display_schema,
+                pointer,
+                depth + 1,
+                active_refs,
+                errors,
+            )?;
+        }
+    }
     // Combinators. As in PHP's validator, a failed `anyOf`, `allOf` or `oneOf` is reported through
     // the violations of its branches; only a `oneOf` that matches more than once has its own message.
     if let Some(JsonValue::Array(any_of)) = obj.get("anyOf") {
@@ -1336,15 +1602,15 @@ fn significant_lines(lines: &[String], start: usize, end: usize) -> Vec<(usize, 
 }
 
 fn is_sequence_item(line: &str) -> bool {
-    let trimmed = line.trim_start_matches(|c: char| c.is_whitespace());
+    let trimmed = line.trim_start_matches(pcre_space);
     trimmed == "-"
         || trimmed
             .strip_prefix('-')
-            .is_some_and(|r| r.starts_with(|c: char| c.is_whitespace()))
+            .is_some_and(|r| r.starts_with(pcre_space))
 }
 
 fn line_matches_key(line: &str, key: &str) -> bool {
-    let trimmed = line.trim_start_matches(|c: char| c.is_whitespace());
+    let trimmed = line.trim_start_matches(pcre_space);
     let rest = if let Some(r) = trimmed
         .strip_prefix('"')
         .and_then(|s| s.strip_prefix(key))
@@ -1363,9 +1629,30 @@ fn line_matches_key(line: &str, key: &str) -> bool {
         return false;
     };
 
-    let after_ws = rest.trim_start_matches(|c: char| c.is_whitespace());
+    let after_ws = rest.trim_start_matches(pcre_space);
     let Some(after_colon) = after_ws.strip_prefix(':') else {
         return false;
     };
-    after_colon.is_empty() || after_colon.starts_with(|c: char| c.is_whitespace())
+    after_colon.is_empty() || after_colon.starts_with(pcre_space)
+}
+
+fn pcre_space(c: char) -> bool {
+    c.is_ascii_whitespace() || c == '\x0b'
+}
+
+#[test]
+fn referenced_document_budget() -> Result<(), Box<dyn std::error::Error>> {
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("rule.json");
+    fs::write(&path, "{}")?;
+    let mut chain = RefChain::new("root");
+    chain.loaded_bytes = MAX_LOADED_SCHEMA_BYTES - 1;
+    assert!(
+        matches!(chain.document(&path),Err(SchemaError::InvalidSchema{detail,..}) if detail.contains("in total"))
+    );
+    chain.loaded_bytes -= 1;
+    chain.document(&path)?;
+    chain.document(&path)?;
+    assert_eq!(chain.loaded_bytes, MAX_LOADED_SCHEMA_BYTES);
+    Ok(())
 }

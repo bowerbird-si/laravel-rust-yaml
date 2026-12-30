@@ -24,7 +24,7 @@ Reference for `YamlConfig` environment variables, defaults, and the `#[non_exhau
 
 Malformed numeric environment values fail `YamlConfig::validate()` with `ConfigError`.
 
-`max_nested_bytes` bounds what the parser builds for nested collections: every nested block costs its byte
+`max_nested_bytes` counts nested collections. Each borrowed block counts its byte
 length plus 64 bytes per line, added up over the document. A large document that is also deeply nested
 uses more; raise the limit for one that is rejected. `max_aliased_bytes` bounds the total size of the values
 copied when aliases are resolved. PHP has neither limit. See [Security](security.md).

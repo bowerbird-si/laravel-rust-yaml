@@ -349,7 +349,7 @@ tests = [
   "conformance/cases/lint.json#lint-format-txt-errors",
   "crates/laravel-rust-yaml/tests/adapter.rs::yaml_lint_command_handles_stdin_files_formats_and_schemas",
 ]
-reason = "The JSON report, the GitHub annotations and the exit codes are PHP's, except that PHP escapes non-ASCII characters in JSON as \\uXXXX. The text report keeps PHP's wording but not SymfonyStyle's console blocks, and a GitLab fingerprint is a 64-bit FNV-1a hash where PHP's is XXH3. A directory's files are reported sorted by file name; PHP reports them in the order the filesystem lists them, which differs between machines."
+reason = "The JSON report, the GitHub annotations and the exit codes are PHP's. The text report keeps PHP's wording but not SymfonyStyle's console blocks, and a GitLab fingerprint is a 64-bit FNV-1a hash where PHP's is XXH3. A directory's files are reported sorted by file name; PHP reports them in the order the filesystem lists them, which differs between machines."
 
 [[ability]]
 id = "schema.header_resolver"
@@ -364,10 +364,11 @@ tests = [
 
 [[ability]]
 id = "schema.validator"
-upstream = "Schema\\SchemaValidator local JSON Schema validation and YAML line-number resolution for --check-schema and --schema, with the messages of its validator (opis/json-schema 2.6): type, const, enum, minLength, maxLength, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minItems, maxItems, uniqueItems, items, minProperties, maxProperties, required, properties, additionalProperties, $ref, allOf, anyOf, oneOf, not and boolean schemas"
+upstream = "Schema\\SchemaValidator local JSON Schema validation and YAML line-number resolution for --check-schema and --schema, with the messages of its validator (opis/json-schema 2.6): type, const, enum, minLength, maxLength, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minItems, maxItems, uniqueItems, items, minProperties, maxProperties, required, properties, additionalProperties, pattern, patternProperties, propertyNames, multipleOf, contains, minContains, maxContains, prefixItems, dependentRequired, dependentSchemas, if, then, else, $ref, allOf, anyOf, oneOf, not and boolean schemas"
 status = "covered"
 core = false
 tests = [
+  "crates/laravel-rust-yaml-core/tests/security_and_linter.rs::schema_rules",
   "crates/laravel-rust-yaml-core/tests/lint_conformance.rs::conformance_lint",
   "conformance/cases/lint.json#lint-schema-header-violation",
   "conformance/cases/lint.json#lint-schema-nested-list-violations",
@@ -380,6 +381,6 @@ tests = [
 
 [[ability]]
 id = "schema.validator.keywords"
-upstream = "The keywords of PHP's validator (opis/json-schema 2.6) the port does not check yet: pattern, patternProperties, propertyNames, format, contentMediaType, contentEncoding, contentSchema, multipleOf, contains, prefixItems, additionalItems, dependentRequired, dependentSchemas, if, then, else, unevaluatedItems, unevaluatedProperties, and the validation of the schema itself"
+upstream = "The keywords of PHP's validator (opis/json-schema 2.6) the port does not check yet: format, contentMediaType, contentEncoding, contentSchema, additionalItems, unevaluatedItems, unevaluatedProperties, and full validation of the schema itself"
 status = "planned"
 core = false

@@ -54,11 +54,7 @@ impl<'a> ParserState<'a> {
         }
     }
 
-    pub(crate) fn enter_nesting_level(
-        &mut self,
-        line: i64,
-        snippet: Option<String>,
-    ) -> Result<(), ParseError> {
+    pub(crate) fn enter_nesting_level(&mut self, line: i64, snippet: Option<&str>) -> Result<(), ParseError> {
         self.current_nesting_level = self.current_nesting_level.saturating_add(1);
         if self.current_nesting_level > self.limits.max_nesting_level {
             self.current_nesting_level = self.current_nesting_level.saturating_sub(1);
@@ -69,7 +65,7 @@ impl<'a> ParserState<'a> {
                     self.limits.max_nesting_level
                 ),
                 line,
-                snippet,
+                snippet.map(str::to_owned),
                 self.parsed_filename.clone(),
             ));
         }
@@ -109,7 +105,7 @@ impl<'a> ParserState<'a> {
         bytes: usize,
         lines: usize,
         line: i64,
-        snippet: Option<String>,
+        snippet: Option<&str>,
     ) -> Result<(), ParseError> {
         self.nested_byte_count = self
             .nested_byte_count
@@ -122,7 +118,7 @@ impl<'a> ParserState<'a> {
                     self.limits.max_nested_bytes
                 ),
                 line,
-                snippet,
+                snippet.map(str::to_owned),
                 self.parsed_filename.clone(),
             ));
         }

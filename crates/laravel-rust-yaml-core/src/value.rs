@@ -7,13 +7,14 @@ use std::fmt;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use indexmap::IndexMap;
+use indexmap::{Equivalent, IndexMap};
+use std::hash::{Hash, Hasher};
 
 use crate::datetime::YamlDateTime;
 use crate::error::SchemaError;
 
 /// A mapping key in a YAML mapping (matching PHP's `int|string` array keys).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum YamlKey {
     /// Signed 64-bit integer key.
     Int(i64),
@@ -21,6 +22,20 @@ pub enum YamlKey {
     String(String),
 }
 
+// String lookups borrow the caller's key. Hash string keys exactly like str.
+impl Hash for YamlKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        match self {
+            Self::String(s) => s.hash(state),
+            Self::Int(n) => n.hash(state),
+        }
+    }
+}
+impl Equivalent<YamlKey> for str {
+    fn equivalent(&self, key: &YamlKey) -> bool {
+        key.as_str() == Some(self)
+    }
+}
 impl YamlKey {
     /// Returns the key as a string slice if it is [`YamlKey::String`].
     #[must_use]
@@ -151,7 +166,7 @@ impl YamlMapping {
     /// Looks up a value by string key.
     #[must_use]
     pub fn get_str(&self, key: &str) -> Option<&YamlValue> {
-        self.entries.get(&YamlKey::String(key.to_owned()))
+        self.entries.get(key)
     }
 
     /// Looks up a value by integer key.

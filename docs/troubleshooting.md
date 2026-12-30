@@ -34,7 +34,7 @@ Common YAML parse, dump, and schema validation failures, what causes them, and h
 
 ## A file passes `yaml:lint` here that PHP's `lint:yaml` fails
 
-- **Cause:** Its schema uses a keyword the port does not check yet: `pattern`, `format`, `if`, `patternProperties`, `propertyNames`, `multipleOf`, `contains` or another listed under `schema.validator.keywords` in `parity.toml`. The keyword is ignored.
+- **Cause:** Its schema uses a keyword the port does not check yet: `format`, `contentSchema` or another listed under `schema.validator.keywords` in `parity.toml`. The keyword is ignored.
 - **Fix:** Keep those files on PHP's `lint:yaml` until the keyword lands, and watch the package's changelog.
 
 ## `The Yaml::DUMP_NULL_AS_EMPTY and Yaml::DUMP_NULL_AS_TILDE flags cannot be used together`

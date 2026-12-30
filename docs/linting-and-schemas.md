@@ -61,7 +61,7 @@ Short header syntax (`# $schema: ./schemas/app.schema.json`) is also recognized.
 - Violations carry the messages of PHP's validator (`opis/json-schema`), in its order, and map JSON Pointer paths back to 1-based YAML line numbers via `locate_line`. At most 100 are reported for one file.
 - A schema that cannot be loaded, a `$ref` that cannot be followed, a `$ref` chain deeper than 128 levels or a schema that needs more than a million checks makes the file invalid; the file is never reported as valid because a check could not be run.
 
-These keywords are checked: `type`, `const`, `enum`, `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minItems`, `maxItems`, `uniqueItems`, `items`, `minProperties`, `maxProperties`, `required`, `properties`, `additionalProperties`, `$ref`, `allOf`, `anyOf`, `oneOf`, `not`, and `true` and `false` as a schema. Any other keyword, such as `pattern`, `format` or `if`, is ignored: a file that breaks one of them passes, where PHP's `lint:yaml` fails it.
+These keywords are checked: `type`, `const`, `enum`, `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minItems`, `maxItems`, `uniqueItems`, `items`, `minProperties`, `maxProperties`, `required`, `properties`, `additionalProperties`, `pattern`, `patternProperties`, `propertyNames`, `multipleOf`, `contains`, `minContains`, `maxContains`, `prefixItems`, `dependentRequired`, `dependentSchemas`, `if`, `then`, `else`, `$ref`, `allOf`, `anyOf`, `oneOf`, `not`, and `true` and `false` as a schema. Any other keyword, such as `format` or `contentSchema`, is ignored: a file that breaks one of them passes, where PHP's `lint:yaml` fails it.
 
 ## Programmatic linting
 
@@ -87,3 +87,20 @@ let report = linter.lint_arguments(&["-".to_owned()], stdin.as_bytes())?;
 assert!(report.is_valid());
 assert!(linter.lint_arguments(&[], std::io::empty()).is_err());
 ```
+
+## Checking the same files in both ports
+
+When both schema switches appear, the last one wins. For example, `--check-schema --no-check-schema`
+checks syntax only. A syntax error has no schema field, even when it occurs while reading dates as strings.
+JSON reports escape non-ASCII characters, including both halves of a UTF-16 surrogate pair.
+
+Use portable regular expressions for `pattern` and `patternProperties`. Go uses `regexp` and Rust
+uses `regex`. Unicode character classes can differ. Neither accepts lookaround or backreferences.
+Each validation accepts up to 64 distinct expressions of at most 512 bytes each. Go limits a compiled
+expression to 4,096 instructions and Rust limits it to 256 KiB. Unsupported expressions fail validation.
+
+The validator rejects malformed `type` and `multipleOf` values. It does not validate the whole
+schema against a meta-schema. Use `prefixItems` for tuple entries and `items` for the remaining
+entries. The legacy `additionalItems` keyword is ignored. For `format`, `contentEncoding`,
+`contentMediaType`, `contentSchema`, `unevaluatedItems` or `unevaluatedProperties`, run a separate
+validator that supports the schema's dialect. A directory reached twice in one walk is listed once.

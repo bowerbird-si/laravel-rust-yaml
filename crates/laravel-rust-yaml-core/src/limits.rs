@@ -27,8 +27,8 @@ pub struct ParserLimits {
     pub max_nodes: usize,
     /// Maximum input size in bytes.
     pub max_input_bytes: usize,
-    /// Maximum total size of the nested block texts the parser builds while descending into nested
-    /// collections. A block costs its byte length plus 64 bytes per line, the memory its lines take.
+    /// Maximum total size of the nested blocks the parser visits while descending into nested
+    /// collections. A block costs its byte length plus 64 bytes per line, including borrowed lines.
     ///
     /// PHP has no such limit: it reads large nested blocks in place.
     pub max_nested_bytes: usize,

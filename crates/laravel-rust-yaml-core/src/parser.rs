@@ -217,7 +217,9 @@ impl Parser {
         );
         let mut refs: HashMap<String, YamlValue> = HashMap::new();
         let mut frame = BlockParser::new(0, None, Vec::new(), Vec::new());
-        frame.do_parse(value, flags, &mut refs, &mut state)
+        let (cleaned, marker) = frame.cleanup(value, &state)?;
+        frame.lines = cleaned.split('\n').collect();
+        frame.do_parse(marker, flags, &mut refs, &mut state)
     }
 }
 
@@ -249,17 +251,17 @@ enum BlockContext {
     Mapping,
 }
 
-struct BlockParser {
+struct BlockParser<'a> {
     offset: usize,
     total_number_of_lines: Option<usize>,
-    lines: Vec<String>,
+    lines: Vec<&'a str>,
     current_line_nb: isize,
-    current_line: String,
+    current_line: &'a str,
     skipped_line_numbers: Vec<usize>,
     refs_being_parsed: Vec<String>,
 }
 
-impl BlockParser {
+impl<'a> BlockParser<'a> {
     fn new(
         offset: usize,
         total_number_of_lines: Option<usize>,
@@ -271,7 +273,7 @@ impl BlockParser {
             total_number_of_lines,
             lines: Vec::new(),
             current_line_nb: -1,
-            current_line: String::new(),
+            current_line: "",
             skipped_line_numbers,
             refs_being_parsed,
         }
@@ -279,17 +281,12 @@ impl BlockParser {
 
     fn do_parse(
         &mut self,
-        raw_value: &str,
+        has_content_on_start_marker_line: bool,
         flags: ParseFlags,
         refs: &mut HashMap<String, YamlValue>,
         state: &mut ParserState<'_>,
     ) -> Result<YamlValue, ParseError> {
-        self.current_line_nb = -1;
-        self.current_line.clear();
-
         let is_root_node = self.total_number_of_lines.is_none();
-        let (cleaned, has_content_on_start_marker_line) = self.cleanup(raw_value, is_root_node, state)?;
-        self.lines = cleaned.split('\n').map(str::to_owned).collect();
         let num_lines = self.lines.len();
         if self.total_number_of_lines.is_none() {
             self.total_number_of_lines = Some(self.offset + num_lines);
@@ -306,7 +303,7 @@ impl BlockParser {
         }
 
         // Root block scalar (`|` or `>` optionally tagged)
-        let rtrimmed_first = trim_end_php(&self.current_line);
+        let rtrimmed_first = trim_end_php(self.current_line);
         if is_root_node
             && parse_block_scalar_header(rtrimmed_first).is_some()
             && (self.is_next_line_indented() || !self.has_later_content_line())
@@ -315,7 +312,7 @@ impl BlockParser {
         }
 
         // Resolves leading block tag on its own line
-        let leading_tag = self.get_line_tag(&self.current_line, flags, false, state)?;
+        let leading_tag = self.get_line_tag(self.current_line, flags, false, state)?;
         if leading_tag.is_some() {
             loop {
                 if !self.move_to_next_line() {
@@ -334,6 +331,7 @@ impl BlockParser {
         }
 
         let mut context: Option<BlockContext> = None;
+        let mut charged = 0;
         let mut seq_data: Vec<YamlValue> = Vec::new();
         let mut map_data = if flags.contains(ParseFlags::OBJECT_FOR_MAP) {
             YamlMapping::new_object()
@@ -358,7 +356,7 @@ impl BlockParser {
                     ParseErrorKind::TabIndentation,
                     "A YAML file cannot contain tabs as indentation.",
                     self.real_current_line_nb() + 1,
-                    Some(self.current_line.clone()),
+                    Some(self.current_line.to_owned()),
                     state.parsed_filename.clone(),
                 ));
             }
@@ -369,14 +367,14 @@ impl BlockParser {
             let mut merge_node = false;
             let node_count_before = state.node_count;
 
-            let rtrimmed_line = trim_end_php(&self.current_line).to_owned();
-            if let Some(seq_match) = match_sequence_line(&rtrimmed_line) {
+            let rtrimmed_line = trim_end_php(self.current_line);
+            if let Some(seq_match) = match_sequence_line(rtrimmed_line) {
                 if context == Some(BlockContext::Mapping) {
                     return Err(ParseError::new(
                         ParseErrorKind::Syntax,
                         "You cannot define a sequence item when in a mapping.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -387,7 +385,7 @@ impl BlockParser {
                         ParseErrorKind::Syntax,
                         "A block collection cannot start on the line of the document start marker (---).",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -414,7 +412,7 @@ impl BlockParser {
                         ParseErrorKind::ComplexMapping,
                         "Complex mappings are not supported.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         None,
                     ));
                 }
@@ -425,13 +423,12 @@ impl BlockParser {
                     // Nested sequence starting on the same line: `- - a`
                     let start_line_nb = self.real_current_line_nb() as usize;
                     let seq_indent = seq_match.lead_spaces.len() + 1;
-                    let mut seq_yaml = self.current_line[seq_indent..].to_owned();
+                    let mut seq_yaml = vec![&self.current_line[seq_indent..]];
                     let embed = self.get_next_embed_block(Some(seq_indent), true, state)?;
                     if start_line_nb != self.real_current_line_nb() as usize {
-                        seq_yaml.push('\n');
-                        seq_yaml.push_str(&embed);
+                        seq_yaml.extend(embed);
                     }
-                    self.parse_block(start_line_nb, &seq_yaml, flags, refs, state)?
+                    self.parse_block(start_line_nb, seq_yaml, flags, refs, state)?
                 } else if val_opt.is_none()
                     || val_opt.as_deref().is_some_and(|v| {
                         v.trim_matches(' ').is_empty() || v.trim_start_matches(' ').starts_with('#')
@@ -439,13 +436,13 @@ impl BlockParser {
                 {
                     let next_offset = (self.real_current_line_nb() + 1) as usize;
                     let embed = self.get_next_embed_block(None, true, state)?;
-                    self.parse_block(next_offset, &embed, flags, refs, state)?
+                    self.parse_block(next_offset, embed, flags, refs, state)?
                 } else if let Some(ref v) = val_opt
                     && let Some(sub_tag) = self.get_line_tag(v.trim_start_matches(' '), flags, true, state)?
                 {
                     let next_offset = (self.real_current_line_nb() + 1) as usize;
                     let embed = self.get_next_embed_block(None, true, state)?;
-                    let inner = self.parse_block(next_offset, &embed, flags, refs, state)?;
+                    let inner = self.parse_block(next_offset, embed, flags, refs, state)?;
                     YamlValue::Tagged(Box::new(TaggedValue::new(sub_tag, inner)))
                 } else if let Some(ref v) = val_opt
                     && parse_tagged_block_scalar_header(v).is_some()
@@ -457,15 +454,14 @@ impl BlockParser {
                         && (v.starts_with('!') || match_compact_mapping_in_seq(trimmed_tag));
                     if looks_like_mapping {
                         let start_line_nb = self.real_current_line_nb() as usize;
-                        let mut block = v.clone();
-                        if self.is_next_line_indented() || self.is_next_line_in_block_scalar(&block) {
+                        let mut block = vec![v.as_str()];
+                        if self.is_next_line_indented() || self.is_next_line_in_block_scalar(v) {
                             let child_indent =
                                 self.current_line_indentation() + seq_match.lead_spaces.len() + 1;
                             let embed = self.get_next_embed_block(Some(child_indent), false, state)?;
-                            block.push('\n');
-                            block.push_str(&embed);
+                            block.extend(embed);
                         }
-                        self.parse_block(start_line_nb, &block, flags, refs, state)?
+                        self.parse_block(start_line_nb, block, flags, refs, state)?
                     } else {
                         self.parse_value(v, flags, Some(BlockContext::Sequence), refs, state)?
                     }
@@ -484,13 +480,13 @@ impl BlockParser {
                         .insert(ref_name, state.node_count.saturating_sub(node_count_before));
                     self.refs_being_parsed.pop();
                 }
-            } else if let Some(map_match) = match_mapping_line(&rtrimmed_line) {
+            } else if let Some(map_match) = match_mapping_line(rtrimmed_line) {
                 if context == Some(BlockContext::Sequence) {
                     return Err(ParseError::new(
                         ParseErrorKind::Syntax,
                         "You cannot define a mapping item when in a sequence.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -501,7 +497,7 @@ impl BlockParser {
                         ParseErrorKind::Syntax,
                         "A block collection cannot start on the line of the document start marker (---).",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -533,11 +529,11 @@ impl BlockParser {
                 }
                 .map_err(|mut e| {
                     e.set_parsed_line(self.real_current_line_nb() + 1);
-                    e.set_snippet(self.current_line.clone());
+                    e.set_snippet(self.current_line.to_owned());
                     e
                 })?;
 
-                let key = inline::value_to_mapping_key(parsed_key_val, &self.current_line, state)?;
+                let key = inline::value_to_mapping_key(parsed_key_val, self.current_line, state)?;
 
                 if flags.contains(ParseFlags::OBJECT_FOR_MAP)
                     && let YamlKey::String(ref ks) = key
@@ -547,7 +543,7 @@ impl BlockParser {
                         ParseErrorKind::Syntax,
                         "Mapping keys starting with a NUL byte are not supported with the \"Yaml::PARSE_OBJECT_FOR_MAP\" flag.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -578,7 +574,7 @@ impl BlockParser {
                                         cycle.join(", ")
                                     ),
                                     self.real_current_line_nb() + 1,
-                                    Some(self.current_line.clone()),
+                                    Some(self.current_line.to_owned()),
                                     state.parsed_filename.clone(),
                                 ));
                             }
@@ -586,7 +582,7 @@ impl BlockParser {
                                 ParseErrorKind::ReferenceNotFound,
                                 format!("Reference \"{ref_name}\" does not exist."),
                                 self.real_current_line_nb() + 1,
-                                Some(self.current_line.clone()),
+                                Some(self.current_line.to_owned()),
                                 state.parsed_filename.clone(),
                             ));
                         };
@@ -595,7 +591,7 @@ impl BlockParser {
                             ref_name,
                             ref_val,
                             self.real_current_line_nb() + 1,
-                            Some(self.current_line.clone()),
+                            Some(self.current_line.to_owned()),
                         )?;
 
                         // The merge copies the entries; that copy is what the byte limit measures.
@@ -607,7 +603,7 @@ impl BlockParser {
                                     ParseErrorKind::MergeError,
                                     "YAML merge keys used with a scalar value instead of an array.",
                                     self.real_current_line_nb() + 1,
-                                    Some(self.current_line.clone()),
+                                    Some(self.current_line.to_owned()),
                                     state.parsed_filename.clone(),
                                 ));
                             }
@@ -615,19 +611,20 @@ impl BlockParser {
                     } else {
                         let start_line_nb = self.real_current_line_nb() as usize;
                         let merge_src = match val_opt {
-                            Some(ref v) if !v.is_empty() => v.clone(),
+                            Some(ref v) if !v.is_empty() => vec![v.as_str()],
                             _ => self.get_next_embed_block(None, false, state)?,
                         };
+                        let sequence_merge = starts_with_sequence_marker(&merge_src);
                         let parsed = if val_opt
                             .as_deref()
                             .is_some_and(|v| v.starts_with('{') || v.starts_with('['))
                         {
-                            self.parse_value(&merge_src, flags, Some(BlockContext::Mapping), refs, state)?
+                            self.parse_value(merge_src[0], flags, Some(BlockContext::Mapping), refs, state)?
                         } else {
-                            self.parse_block(start_line_nb + 1, &merge_src, flags, refs, state)?
+                            self.parse_block(start_line_nb + 1, merge_src, flags, refs, state)?
                         };
 
-                        if starts_with_sequence_marker(&merge_src) {
+                        if sequence_merge {
                             match parsed {
                                 YamlValue::Sequence(items) => {
                                     for item in items {
@@ -651,7 +648,7 @@ impl BlockParser {
                                         ParseErrorKind::MergeError,
                                         "YAML merge keys used with a scalar value instead of an array.",
                                         self.real_current_line_nb() + 1,
-                                        Some(self.current_line.clone()),
+                                        Some(self.current_line.to_owned()),
                                         state.parsed_filename.clone(),
                                     ));
                                 }
@@ -665,7 +662,7 @@ impl BlockParser {
                                         ParseErrorKind::MergeError,
                                         "YAML merge keys used with a scalar value instead of an array.",
                                         self.real_current_line_nb() + 1,
-                                        Some(self.current_line.clone()),
+                                        Some(self.current_line.to_owned()),
                                         state.parsed_filename.clone(),
                                     ));
                                 }
@@ -705,7 +702,7 @@ impl BlockParser {
                                 ParseErrorKind::DuplicateKey,
                                 format!("Duplicate key \"{key}\" detected."),
                                 self.real_current_line_nb() + 1,
-                                Some(self.current_line.clone()),
+                                Some(self.current_line.to_owned()),
                                 None,
                             ));
                         }
@@ -721,7 +718,7 @@ impl BlockParser {
                         let key_line_nb = self.real_current_line_nb();
                         let next_offset = (key_line_nb + 1) as usize;
                         let embed = self.get_next_embed_block(None, false, state)?;
-                        let parsed = self.parse_block(next_offset, &embed, flags, refs, state)?;
+                        let parsed = self.parse_block(next_offset, embed, flags, refs, state)?;
                         if is_merge_key {
                             if let Some(ref anchor) = merge_ref_anchor {
                                 refs.insert(anchor.clone(), parsed.clone());
@@ -738,7 +735,7 @@ impl BlockParser {
                                         ParseErrorKind::MergeError,
                                         "YAML merge keys used with a scalar value instead of an array.",
                                         key_line_nb + 1,
-                                        Some(self.current_line.clone()),
+                                        Some(self.current_line.to_owned()),
                                         state.parsed_filename.clone(),
                                     ));
                                 }
@@ -749,7 +746,7 @@ impl BlockParser {
                                     ParseErrorKind::DuplicateKey,
                                     format!("Duplicate key \"{key}\" detected."),
                                     key_line_nb + 1,
-                                    Some(self.current_line.clone()),
+                                    Some(self.current_line.to_owned()),
                                     None,
                                 ));
                             }
@@ -774,7 +771,7 @@ impl BlockParser {
                             ParseErrorKind::DuplicateKey,
                             format!("Duplicate key \"{key}\" detected."),
                             self.real_current_line_nb() + 1,
-                            Some(self.current_line.clone()),
+                            Some(self.current_line.to_owned()),
                             None,
                         ));
                     }
@@ -796,7 +793,7 @@ impl BlockParser {
                         ParseErrorKind::Syntax,
                         "Unable to parse.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -805,12 +802,12 @@ impl BlockParser {
                     .lex_inline_quoted_string(&mut cursor, state)
                     .map_err(|mut e| {
                         e.set_parsed_line(self.real_current_line_nb() + 1);
-                        e.set_snippet(self.current_line.clone());
+                        e.set_snippet(self.current_line.to_owned());
                         e
                     })?;
                 return inline::parse_inline(&quoted, flags, refs, state).map_err(|mut e| {
                     e.set_parsed_line(self.real_current_line_nb() + 1);
-                    e.set_snippet(self.current_line.clone());
+                    e.set_snippet(self.current_line.to_owned());
                     e
                 });
             } else if self.current_line.starts_with('{') {
@@ -819,7 +816,7 @@ impl BlockParser {
                         ParseErrorKind::Syntax,
                         "Unable to parse.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -828,12 +825,12 @@ impl BlockParser {
                     .lex_inline_structure(&mut cursor, b'}', true, state)
                     .map_err(|mut e| {
                         e.set_parsed_line(self.real_current_line_nb() + 1);
-                        e.set_snippet(self.current_line.clone());
+                        e.set_snippet(self.current_line.to_owned());
                         e
                     })?;
                 let parsed = inline::parse_inline(&lexed, flags, refs, state).map_err(|mut e| {
                     e.set_parsed_line(self.real_current_line_nb() + 1);
-                    e.set_snippet(self.current_line.clone());
+                    e.set_snippet(self.current_line.to_owned());
                     e
                 })?;
                 while self.move_to_next_line() {
@@ -842,7 +839,7 @@ impl BlockParser {
                             ParseErrorKind::Syntax,
                             "Unable to parse.",
                             self.real_current_line_nb() + 1,
-                            Some(self.current_line.clone()),
+                            Some(self.current_line.to_owned()),
                             state.parsed_filename.clone(),
                         ));
                     }
@@ -854,7 +851,7 @@ impl BlockParser {
                         ParseErrorKind::Syntax,
                         "Unable to parse.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -863,12 +860,12 @@ impl BlockParser {
                     .lex_inline_structure(&mut cursor, b']', true, state)
                     .map_err(|mut e| {
                         e.set_parsed_line(self.real_current_line_nb() + 1);
-                        e.set_snippet(self.current_line.clone());
+                        e.set_snippet(self.current_line.to_owned());
                         e
                     })?;
                 let parsed = inline::parse_inline(&lexed, flags, refs, state).map_err(|mut e| {
                     e.set_parsed_line(self.real_current_line_nb() + 1);
-                    e.set_snippet(self.current_line.clone());
+                    e.set_snippet(self.current_line.to_owned());
                     e
                 })?;
                 while self.move_to_next_line() {
@@ -877,7 +874,7 @@ impl BlockParser {
                             ParseErrorKind::Syntax,
                             "Unable to parse.",
                             self.real_current_line_nb() + 1,
-                            Some(self.current_line.clone()),
+                            Some(self.current_line.to_owned()),
                             state.parsed_filename.clone(),
                         ));
                     }
@@ -889,17 +886,21 @@ impl BlockParser {
                         ParseErrorKind::ComplexMapping,
                         "Complex mappings are not supported.",
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         None,
                     ));
                 }
 
                 // 1-liner optionally followed by newline(s)
-                if self.lines.first().map(String::as_str) == Some(inline::trim_php(&cleaned)) {
-                    let first = self.lines[0].clone();
-                    return inline::parse_inline(&first, flags, refs, state).map_err(|mut e| {
+                if self.lines[0] == inline::trim_php(self.lines[0])
+                    && self.lines[1..]
+                        .iter()
+                        .all(|line| inline::trim_php(line).is_empty())
+                {
+                    let first = self.lines[0];
+                    return inline::parse_inline(first, flags, refs, state).map_err(|mut e| {
                         e.set_parsed_line(self.real_current_line_nb() + 1);
-                        e.set_snippet(self.current_line.clone());
+                        e.set_snippet(self.current_line.to_owned());
                         e
                     });
                 }
@@ -919,7 +920,7 @@ impl BlockParser {
                                 ParseErrorKind::Syntax,
                                 "Unable to parse.",
                                 self.real_current_line_nb() + 1,
-                                Some(self.current_line.clone()),
+                                Some(self.current_line.to_owned()),
                                 state.parsed_filename.clone(),
                             ));
                         }
@@ -928,7 +929,7 @@ impl BlockParser {
                                 ParseErrorKind::Syntax,
                                 "Mapping values are not allowed in multi-line blocks.",
                                 self.real_current_line_nb() + 1,
-                                Some(self.current_line.clone()),
+                                Some(self.current_line.to_owned()),
                                 state.parsed_filename.clone(),
                             ));
                         }
@@ -960,11 +961,14 @@ impl BlockParser {
                     ParseErrorKind::Syntax,
                     "Unable to parse.",
                     self.real_current_line_nb() + 1,
-                    Some(self.current_line.clone()),
+                    Some(self.current_line.to_owned()),
                     state.parsed_filename.clone(),
                 ));
             }
 
+            let size = seq_data.len() + map_data.len();
+            state.add_nodes(size - charged, self.real_current_line_nb() + 1, None)?;
+            charged = size;
             if !self.move_to_next_line() {
                 break;
             }
@@ -972,7 +976,6 @@ impl BlockParser {
 
         let mut result = match context {
             Some(BlockContext::Sequence) => {
-                state.add_nodes(seq_data.len(), self.real_current_line_nb() + 1, None)?;
                 if seq_data.is_empty() {
                     YamlValue::Null
                 } else {
@@ -980,7 +983,6 @@ impl BlockParser {
                 }
             }
             Some(BlockContext::Mapping) => {
-                state.add_nodes(map_data.len(), self.real_current_line_nb() + 1, None)?;
                 if map_data.is_empty() && !flags.contains(ParseFlags::OBJECT_FOR_MAP) {
                     YamlValue::Null
                 } else {
@@ -1000,23 +1002,40 @@ impl BlockParser {
     fn parse_block(
         &self,
         offset: usize,
-        yaml: &str,
+        mut lines: Vec<&str>,
         flags: ParseFlags,
         refs: &mut HashMap<String, YamlValue>,
         state: &mut ParserState<'_>,
     ) -> Result<YamlValue, ParseError> {
         let line = (offset + 1) as i64;
-        let snippet = Some(self.current_line.clone());
-        state.enter_nesting_level(line, snippet.clone())?;
-        // Charge the block, as many lines as it splits into, before it is descended into.
-        state.add_nested_block(yaml.len(), yaml.split('\n').count(), line, snippet)?;
+        state.enter_nesting_level(line, Some(self.current_line))?;
+        let size = lines.iter().map(|line| line.len()).sum::<usize>() + lines.len().saturating_sub(1);
+        state.add_nested_block(size, lines.len().max(1), line, Some(self.current_line))?;
+        // Each entry borrows the original line after its indentation. Strip the same
+        // leading comments and optional directive as at the document root.
+        let mut skip = 0;
+        let mut directive = false;
+        while skip + 1 < lines.len() {
+            let text = lines[skip].trim_start_matches([' ', '\t']);
+            if !text.is_empty() && !text.starts_with('#') {
+                if directive || !is_yaml_directive(lines[skip]) {
+                    break;
+                }
+                directive = true;
+            }
+            skip += 1;
+        }
+        lines.drain(..skip);
         let mut child = BlockParser::new(
-            offset,
+            offset + skip,
             self.total_number_of_lines,
             self.skipped_line_numbers.clone(),
             self.refs_being_parsed.clone(),
         );
-        let result = child.do_parse(yaml, flags, refs, state);
+        child.lines = lines;
+        let result = stacker::maybe_grow(128 * 1024, 2 * 1024 * 1024, || {
+            child.do_parse(false, flags, refs, state)
+        });
         state.leave_nesting_level();
         result
     }
@@ -1033,7 +1052,7 @@ impl BlockParser {
     }
 
     fn current_line_indentation(&self) -> usize {
-        count_leading_spaces(&self.current_line)
+        count_leading_spaces(self.current_line)
     }
 
     fn get_next_embed_block(
@@ -1041,32 +1060,28 @@ impl BlockParser {
         indentation: Option<usize>,
         in_sequence: bool,
         state: &ParserState<'_>,
-    ) -> Result<String, ParseError> {
+    ) -> Result<Vec<&'a str>, ParseError> {
         let old_line_indent = self.current_line_indentation();
         if !self.move_to_next_line() {
-            return Ok(String::new());
+            return Ok(vec![""]);
         }
 
-        let mut next_content_line: Option<String> = None;
+        let mut next_content_line: Option<&str> = None;
         let new_indent = if let Some(ind) = indentation {
             ind
         } else {
             let ind = if !self.is_current_line_empty() {
                 let i = self.current_line_indentation();
-                next_content_line = Some(self.current_line[i..].to_owned());
+                next_content_line = Some(&self.current_line[i..]);
                 Some(i)
             } else {
                 self.get_next_content_line_indentation().map(|(i, l)| {
-                    next_content_line = Some(l[i..].to_owned());
+                    next_content_line = Some(&l[i..]);
                     i
                 })
             };
 
-            if ind == Some(0)
-                && !next_content_line
-                    .as_deref()
-                    .is_some_and(is_unindented_collection_item)
-            {
+            if ind == Some(0) && !next_content_line.is_some_and(is_unindented_collection_item) {
                 while self.is_current_line_empty() {
                     if !self.move_to_next_line() {
                         break;
@@ -1076,41 +1091,41 @@ impl BlockParser {
                     ParseErrorKind::Indentation,
                     "Indentation problem.",
                     self.real_current_line_nb() + 1,
-                    Some(self.current_line.clone()),
+                    Some(self.current_line.to_owned()),
                     state.parsed_filename.clone(),
                 ));
             }
             ind.unwrap_or(0)
         };
 
-        let mut data: Vec<String> = Vec::new();
+        let mut data: Vec<&str> = Vec::new();
         if self.current_line_indentation() >= new_indent {
             let slice_start = new_indent.min(self.current_line.len());
-            data.push(self.current_line[slice_start..].to_owned());
+            data.push(&self.current_line[slice_start..]);
         } else if self.is_current_line_comment() {
-            data.push(self.current_line.trim_start_matches(' ').to_owned());
+            data.push(self.current_line.trim_start_matches(' '));
         } else if self.is_current_line_empty() {
-            data.push(self.current_line.clone());
+            data.push(self.current_line);
         } else {
             self.move_to_previous_line();
-            return Ok(String::new());
+            return Ok(vec![""]);
         }
 
-        let first_content = next_content_line.as_deref().unwrap_or_else(|| data[0].as_str());
+        let first_content = next_content_line.unwrap_or(data[0]);
         if in_sequence && old_line_indent == new_indent && first_content.starts_with('-') {
             self.move_to_previous_line();
-            return Ok(String::new());
+            return Ok(vec![""]);
         }
 
-        let mut is_unindented_coll = is_unindented_collection_item(&self.current_line);
+        let mut is_unindented_coll = is_unindented_collection_item(self.current_line);
         let mut is_comment = self.is_current_line_empty();
 
         while self.move_to_next_line() {
-            let indent = count_leading_spaces(&self.current_line);
+            let indent = count_leading_spaces(self.current_line);
             let first_char = self.current_line.as_bytes().get(indent).copied();
 
             if is_comment && !is_unindented_coll {
-                is_unindented_coll = is_unindented_collection_item(&self.current_line);
+                is_unindented_coll = is_unindented_collection_item(self.current_line);
                 is_comment = first_char.is_none() || first_char == Some(b'#');
             }
 
@@ -1118,7 +1133,7 @@ impl BlockParser {
                 && first_char.is_some()
                 && first_char != Some(b'#')
                 && new_indent == indent
-                && !is_unindented_collection_item(&self.current_line)
+                && !is_unindented_collection_item(self.current_line)
             {
                 self.move_to_previous_line();
                 break;
@@ -1126,9 +1141,9 @@ impl BlockParser {
 
             if first_char.is_none() || indent >= new_indent {
                 let start = new_indent.min(self.current_line.len());
-                data.push(self.current_line[start..].to_owned());
+                data.push(&self.current_line[start..]);
             } else if first_char == Some(b'#') {
-                data.push(self.current_line[indent..].to_owned());
+                data.push(&self.current_line[indent..]);
             } else if indent == 0 {
                 self.move_to_previous_line();
                 break;
@@ -1137,13 +1152,13 @@ impl BlockParser {
                     ParseErrorKind::Indentation,
                     "Indentation problem.",
                     self.real_current_line_nb() + 1,
-                    Some(self.current_line.clone()),
+                    Some(self.current_line.to_owned()),
                     state.parsed_filename.clone(),
                 ));
             }
         }
 
-        Ok(data.join("\n"))
+        Ok(data)
     }
 
     fn parse_value(
@@ -1168,7 +1183,7 @@ impl BlockParser {
                             cycle.join(", ")
                         ),
                         self.real_current_line_nb() + 1,
-                        Some(self.current_line.clone()),
+                        Some(self.current_line.to_owned()),
                         state.parsed_filename.clone(),
                     ));
                 }
@@ -1176,7 +1191,7 @@ impl BlockParser {
                     ParseErrorKind::ReferenceNotFound,
                     format!("Reference \"{ref_name}\" does not exist."),
                     self.real_current_line_nb() + 1,
-                    Some(self.current_line.clone()),
+                    Some(self.current_line.to_owned()),
                     state.parsed_filename.clone(),
                 ));
             };
@@ -1185,7 +1200,7 @@ impl BlockParser {
                 ref_name,
                 ref_val,
                 self.real_current_line_nb() + 1,
-                Some(self.current_line.clone()),
+                Some(self.current_line.to_owned()),
             )?;
             return Ok(ref_val.clone());
         }
@@ -1196,7 +1211,7 @@ impl BlockParser {
             return self.resolve_block_scalar_tag(&header.tag, text, state);
         }
 
-        let rtrimmed_curr = trim_end_php(&self.current_line);
+        let rtrimmed_curr = trim_end_php(self.current_line);
         let rtrimmed_val = trim_end_php(raw_value);
         let start_cursor = rtrimmed_curr.len().saturating_sub(rtrimmed_val.len());
 
@@ -1223,7 +1238,7 @@ impl BlockParser {
                             ParseErrorKind::Syntax,
                             format!("Unexpected characters near \"{tail}\"."),
                             self.real_current_line_nb() + 1,
-                            Some(self.current_line.clone()),
+                            Some(self.current_line.to_owned()),
                             state.parsed_filename.clone(),
                         ));
                     }
@@ -1249,11 +1264,11 @@ impl BlockParser {
                             ParseErrorKind::Syntax,
                             "A colon cannot be used in an unquoted mapping value.",
                             self.real_current_line_nb() + 1,
-                            Some(self.current_line.clone()),
+                            Some(self.current_line.to_owned()),
                             state.parsed_filename.clone(),
                         ));
                     }
-                    extra_lines.push(inline::trim_php(&self.current_line).to_owned());
+                    extra_lines.push(inline::trim_php(self.current_line).to_owned());
                 }
 
                 let mut prev_blank = false;
@@ -1293,7 +1308,7 @@ impl BlockParser {
 
         result.map_err(|mut e| {
             e.set_parsed_line(self.real_current_line_nb() + 1);
-            e.set_snippet(self.current_line.clone());
+            e.set_snippet(self.current_line.to_owned());
             e
         })
     }
@@ -1305,7 +1320,7 @@ impl BlockParser {
         state: &mut ParserState<'_>,
     ) -> Result<YamlValue, ParseError> {
         state.parsed_line_number = self.real_current_line_nb();
-        let line = trim_end_php(&self.current_line).to_owned();
+        let line = trim_end_php(self.current_line).to_owned();
         let data = self.parse_value(&line, flags, None, refs, state)?;
         while self.move_to_next_line() {
             if !self.is_current_line_empty() {
@@ -1313,7 +1328,7 @@ impl BlockParser {
                     ParseErrorKind::Syntax,
                     "Unable to parse.",
                     self.real_current_line_nb() + 1,
-                    Some(self.current_line.clone()),
+                    Some(self.current_line.to_owned()),
                     state.parsed_filename.clone(),
                 ));
             }
@@ -1339,10 +1354,10 @@ impl BlockParser {
         }
 
         if indentation == 0 {
-            indentation = count_leading_spaces(&self.current_line);
+            indentation = count_leading_spaces(self.current_line);
         }
 
-        if !not_eof || indentation == 0 || count_leading_spaces(&self.current_line) < indentation {
+        if !not_eof || indentation == 0 || count_leading_spaces(self.current_line) < indentation {
             if not_eof {
                 self.move_to_previous_line();
             } else if !self.is_current_line_last_line_in_document() {
@@ -1355,7 +1370,7 @@ impl BlockParser {
             };
         }
 
-        while not_eof && (is_blank || count_leading_spaces(&self.current_line) >= indentation) {
+        while not_eof && (is_blank || count_leading_spaces(self.current_line) >= indentation) {
             if is_blank && self.current_line.len() > indentation {
                 block_lines.push(self.current_line[indentation..].to_owned());
             } else if is_blank {
@@ -1441,7 +1456,7 @@ impl BlockParser {
                     "Tags support is not enabled. Enable the \"Yaml::PARSE_CUSTOM_TAGS\" flag to use \"{tag}\"."
                 ),
                 self.real_current_line_nb() + 1,
-                Some(self.current_line.clone()),
+                Some(self.current_line.to_owned()),
                 state.parsed_filename.clone(),
             ));
         }
@@ -1479,7 +1494,7 @@ impl BlockParser {
 
         if next_line_check
             && !self.is_next_line_indented()
-            && (is_unindented_collection_item(&self.current_line)
+            && (is_unindented_collection_item(self.current_line)
                 || !self.is_next_line_unindented_collection())
         {
             return Ok(None);
@@ -1514,24 +1529,15 @@ impl BlockParser {
         ))
     }
 
-    fn cleanup(
-        &mut self,
-        raw: &str,
-        is_root: bool,
-        state: &ParserState<'_>,
-    ) -> Result<(String, bool), ParseError> {
+    fn cleanup(&mut self, raw: &str, state: &ParserState<'_>) -> Result<(String, bool), ParseError> {
         let mut value = raw.replace("\r\n", "\n").replace('\r', "\n");
 
-        if is_root && let Some(stripped) = value.strip_prefix('\u{FEFF}') {
+        if let Some(stripped) = value.strip_prefix('\u{FEFF}') {
             value = stripped.to_owned();
         }
 
         // Remove leading blank/comment lines and optional %YAML directive header
         value = self.strip_leading_comments_and_yaml_header(&value);
-
-        if !is_root {
-            return Ok((value, false));
-        }
 
         // Strip leading `---` document start marker
         let (after_marker, had_start_marker) = strip_doc_start_marker(&value);
@@ -1690,7 +1696,7 @@ impl BlockParser {
             ParseErrorKind::Syntax,
             "Unterminated quoted string. If it spans multiple lines, its continuation lines must be indented at least as deeply as where it starts.",
             self.real_current_line_nb() + 1,
-            Some(self.current_line.clone()),
+            Some(self.current_line.to_owned()),
             state.parsed_filename.clone(),
         ))
     }
@@ -1713,7 +1719,7 @@ impl BlockParser {
                 ParseErrorKind::Syntax,
                 "Malformed unquoted YAML string.",
                 self.real_current_line_nb() + 1,
-                Some(self.current_line.clone()),
+                Some(self.current_line.to_owned()),
                 state.parsed_filename.clone(),
             ));
         }
@@ -1739,8 +1745,10 @@ impl BlockParser {
         consume_until_eol: bool,
         state: &mut ParserState<'_>,
     ) -> Result<String, ParseError> {
-        state.enter_nesting_level(self.real_current_line_nb() + 1, Some(self.current_line.clone()))?;
-        let res = self.do_lex_inline_structure(cursor, closing_tag, consume_until_eol, state);
+        state.enter_nesting_level(self.real_current_line_nb() + 1, Some(self.current_line))?;
+        let res = stacker::maybe_grow(128 * 1024, 2 * 1024 * 1024, || {
+            self.do_lex_inline_structure(cursor, closing_tag, consume_until_eol, state)
+        });
         state.leave_nesting_level();
         res
     }
@@ -1789,7 +1797,7 @@ impl BlockParser {
                                     ParseErrorKind::Syntax,
                                     format!("Unexpected token \"{}\".", inline::trim_php(rest)),
                                     self.real_current_line_nb() + 1,
-                                    Some(self.current_line.clone()),
+                                    Some(self.current_line.to_owned()),
                                     state.parsed_filename.clone(),
                                 ));
                             }
@@ -1820,7 +1828,7 @@ impl BlockParser {
             ParseErrorKind::Syntax,
             "Malformed inline YAML string.",
             self.real_current_line_nb() + 1,
-            Some(self.current_line.clone()),
+            Some(self.current_line.to_owned()),
             state.parsed_filename.clone(),
         ))
     }
@@ -1857,7 +1865,7 @@ impl BlockParser {
             return false;
         }
         self.current_line_nb += 1;
-        self.current_line = self.lines[self.current_line_nb as usize].clone();
+        self.current_line = self.lines[self.current_line_nb as usize];
         true
     }
 
@@ -1866,21 +1874,21 @@ impl BlockParser {
             return false;
         }
         self.current_line_nb -= 1;
-        self.current_line = self.lines[self.current_line_nb as usize].clone();
+        self.current_line = self.lines[self.current_line_nb as usize];
         true
     }
 
     fn is_current_line_empty(&self) -> bool {
-        let indent = count_leading_spaces(&self.current_line);
+        let indent = count_leading_spaces(self.current_line);
         matches!(self.current_line.as_bytes().get(indent), None | Some(b'#'))
     }
 
     fn is_current_line_blank(&self) -> bool {
-        count_leading_spaces(&self.current_line) == self.current_line.len()
+        count_leading_spaces(self.current_line) == self.current_line.len()
     }
 
     fn is_current_line_comment(&self) -> bool {
-        let indent = count_leading_spaces(&self.current_line);
+        let indent = count_leading_spaces(self.current_line);
         self.current_line.as_bytes().get(indent) == Some(&b'#')
     }
 
@@ -1897,7 +1905,7 @@ impl BlockParser {
     fn is_next_line_unindented_collection(&self) -> bool {
         self.get_next_content_line_indentation()
             .is_some_and(|(ind, line)| {
-                ind == self.current_line_indentation() && is_unindented_collection_item(&line)
+                ind == self.current_line_indentation() && is_unindented_collection_item(line)
             })
     }
 
@@ -1930,14 +1938,14 @@ impl BlockParser {
         false
     }
 
-    fn get_next_content_line_indentation(&self) -> Option<(usize, String)> {
+    fn get_next_content_line_indentation(&self) -> Option<(usize, &'a str)> {
         let start = (self.current_line_nb + 1).max(0) as usize;
         for line in self.lines.iter().skip(start) {
             let indent = count_leading_spaces(line);
             if let Some(&b) = line.as_bytes().get(indent)
                 && b != b'#'
             {
-                return Some((indent, line.clone()));
+                return Some((indent, line));
             }
         }
         None
@@ -2258,8 +2266,8 @@ fn trim_leading_tag(value: &str) -> &str {
     }
 }
 
-fn starts_with_sequence_marker(s: &str) -> bool {
-    for line in s.split('\n') {
+fn starts_with_sequence_marker(lines: &[&str]) -> bool {
+    for line in lines {
         let trimmed = line.trim_start_matches([' ', '\t']);
         if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
@@ -2295,14 +2303,15 @@ fn strip_one_blank_or_comment_line(s: &str) -> Option<&str> {
     }
 }
 
+fn is_yaml_directive(s: &str) -> bool {
+    matches!(
+        s.strip_prefix("%YAML").map(str::as_bytes),
+        Some([b':' | b' ', b'0'..=b'9' | b'.', ..])
+    )
+}
+
 fn strip_yaml_directive_line(s: &str) -> Option<&str> {
-    let rest = s.strip_prefix("%YAML")?;
-    if !matches!(rest.as_bytes().first(), Some(b':' | b' ')) {
-        return None;
-    }
-    let after_sep = &rest[1..];
-    let first = after_sep.as_bytes().first()?;
-    if !first.is_ascii_digit() && *first != b'.' {
+    if !is_yaml_directive(s) {
         return None;
     }
     let nl = s.find('\n')?;

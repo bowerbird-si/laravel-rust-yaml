@@ -486,7 +486,9 @@ fn parse_sequence(
     references: &mut HashMap<String, YamlValue>,
 ) -> Result<YamlValue, ParseError> {
     state.enter_nesting_level(state.parsed_line_number + 1, None)?;
-    let result = parse_sequence_inner(state, sequence, flags, i, references);
+    let result = stacker::maybe_grow(128 * 1024, 2 * 1024 * 1024, || {
+        parse_sequence_inner(state, sequence, flags, i, references)
+    });
     state.leave_nesting_level();
     result
 }
@@ -511,10 +513,12 @@ fn parse_sequence_inner(
     }
     let mut last_token = LastToken::None;
 
+    let mut charged = 0;
     while *i < len {
+        state.add_nodes(output.len() - charged, state.parsed_line_number + 1, None)?;
+        charged = output.len();
         let ch = bytes[*i];
         if ch == b']' {
-            state.add_nodes(output.len(), state.parsed_line_number + 1, None)?;
             return Ok(YamlValue::Sequence(output));
         }
         if ch == b',' || ch == b' ' {
@@ -738,7 +742,9 @@ fn parse_mapping(
     references: &mut HashMap<String, YamlValue>,
 ) -> Result<YamlValue, ParseError> {
     state.enter_nesting_level(state.parsed_line_number + 1, None)?;
-    let result = parse_mapping_inner(state, mapping, flags, i, references);
+    let result = stacker::maybe_grow(128 * 1024, 2 * 1024 * 1024, || {
+        parse_mapping_inner(state, mapping, flags, i, references)
+    });
     state.leave_nesting_level();
     result
 }
@@ -761,14 +767,16 @@ fn parse_mapping_inner(
     *i += 1;
     let mut allow_overwrite = false;
 
+    let mut charged = 0;
     while *i < len {
+        state.add_nodes(output.len() - charged, state.parsed_line_number + 1, None)?;
+        charged = output.len();
         match bytes[*i] {
             b' ' | b',' | b'\n' => {
                 *i += 1;
                 continue;
             }
             b'}' => {
-                state.add_nodes(output.len(), state.parsed_line_number + 1, None)?;
                 return Ok(YamlValue::Mapping(output));
             }
             _ => {}

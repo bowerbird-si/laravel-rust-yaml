@@ -55,8 +55,8 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 - **`parse.php_object` (`Yaml::PARSE_OBJECT`):** `laravel-rust-yaml` never instantiates arbitrary PHP objects. When `ParseFlags::OBJECT` is unset, `!php/object` returns `YamlValue::Null` (or `ParseError` with `ParseFlags::EXCEPTION_ON_INVALID_TYPE`), matching PHP. When `ParseFlags::OBJECT` is set, `!php/object` returns a safe inert `TaggedValue("php/object", String)` holding the raw payload instead of calling `unserialize()`.
 - **`parse.php_constant` (`Yaml::PARSE_CONSTANT`):** Rust has no PHP global constant table or PHP enum reflection. When `ParseFlags::CONSTANT` is set, `!php/const` and `!php/enum` resolve only against an explicit caller-supplied `ConstantResolver` allowlist (empty by default).
 - **`dump.php_object_and_invalid_type` (`Yaml::DUMP_OBJECT`, `Yaml::DUMP_EXCEPTION_ON_INVALID_TYPE`):** Rust has no PHP `serialize()` or PHP resource handles. External opaque payloads are modeled via `YamlValue::Opaque(String)`: `null` by default, `!php/object '...'` with `DumpFlags::OBJECT`, and `DumpError::UnsupportedType` with `DumpFlags::EXCEPTION_ON_INVALID_TYPE`.
-- **`schema.validator.keywords`:** PHP validates schemas with `opis/json-schema`. The port checks `type`, `const`, `enum`, the length, number, item and property limits, `items`, `properties`, `additionalProperties`, `$ref`, `allOf`, `anyOf`, `oneOf`, `not` and boolean schemas, with PHP's messages. It ignores the other keywords, `pattern`, `format` and `if` among them: a file that breaks one of them passes `yaml:lint` here, where PHP's `lint:yaml` fails it.
-- **`lint.formats`:** the JSON report, the GitHub annotations and the exit codes are PHP's, except that PHP escapes non-ASCII characters in JSON as `\uXXXX`. The text report keeps PHP's wording but lays it out as plain lines instead of console blocks, and a GitLab fingerprint is the port's own 64-bit hash.
+- **`schema.validator.keywords`:** The linter checks common JSON Schema rules, including patterns, dependencies and conditionals. Use portable patterns. PHP uses PCRE. The ports use their native regular expression engines. Keywords such as `format` and `contentSchema` are ignored. See [supported rules](docs/linting-and-schemas.md).
+- **`lint.formats`:** the JSON report, the GitHub annotations and the exit codes are PHP's. The text report keeps PHP's wording but lays it out as plain lines instead of console blocks, and a GitLab fingerprint is the port's own 64-bit hash.
 - **Limits PHP doesn't have:** input over 16 MiB, more than 250,000 nodes, more than 128 MiB of nested block text or more than 64 MiB copied for aliases is rejected. Aliases to scalars count toward the last limit, where PHP counts only aliases to collections. A schema `$ref` chain stops at 128 levels and a schema at a million checks: a file past either is reported invalid.
 
 ## Provenance
@@ -79,7 +79,7 @@ Use `laravel-rust-yaml-core` for framework-free projects or `laravel-rust-yaml` 
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-30 tests · 317 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
+37 tests · 317 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
