@@ -2029,7 +2029,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-yaml"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laravel-rust",
  "laravel-rust-yaml-core",
@@ -2041,7 +2041,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-yaml-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "indexmap",

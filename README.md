@@ -12,7 +12,7 @@ It reproduces the parsed values, dumped YAML text and error messages of `symfony
 
 ```toml
 [dependencies]
-laravel-rust-yaml = "0.3"
+laravel-rust-yaml = "0.4"
 ```
 
 ```rust
