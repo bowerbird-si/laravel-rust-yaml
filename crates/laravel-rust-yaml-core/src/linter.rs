@@ -335,7 +335,7 @@ impl Linter {
         let limit = self.options.limits.max_input_bytes;
         let mut bytes = Vec::new();
         reader
-            .take(limit as u64 + 1)
+            .take((limit as u64).saturating_add(1))
             .read_to_end(&mut bytes)
             .map_err(|e| YamlError::Io(e.to_string()))?;
         if bytes.len() > limit {

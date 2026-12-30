@@ -784,6 +784,14 @@ fn collection_node_accounting() {
 
 #[test]
 fn parser_and_value_boundaries() {
+    let mut options = LintOptions::default();
+    options.limits.max_input_bytes = usize::MAX;
+    assert!(
+        !Linter::new(options)
+            .lint_reader("a: [".as_bytes(), None)
+            .unwrap()
+            .valid
+    );
     use laravel_rust_yaml_core::{Dumper, YamlDateTime};
     let date = YamlDateTime::from_parts(i32::MAX, 12, 31, 0, 0, 0, 0, 0).unwrap();
     assert_eq!(date.year(), i32::MAX);
